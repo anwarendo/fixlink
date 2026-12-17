@@ -1,0 +1,21 @@
+{
+  "name": "fixlink",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@fixlink/web",
+    "build:web": "npm run build --workspace=@fixlink/web"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true
+  }
+}

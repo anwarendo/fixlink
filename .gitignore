@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Next.js
+.next/
+out/
+
+# Build output
+dist/
+build/
+coverage/
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local tooling
+.turbo/
+.DS_Store
+
+# Local database backups
+*.dump
+*.backup
+*.sql.gz
+
+# Private keys
+*.pem
+*.key
