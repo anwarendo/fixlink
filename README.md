@@ -1,701 +1,1155 @@
 # FixLink
 
-**Find help. Fix things. Build trust.**
+### Find help. Fix things. Build trust.
 
-FixLink is a location-based repair-services marketplace connecting customers with vetted, independent technicians who repair household appliances, televisions, mobile phones, laptops, and other electronic equipment.
+FixLink is a location-based repair-services marketplace connecting customers with vetted independent technicians for household appliances, televisions, phones, laptops, and other repairable devices.
 
-Customers can find qualified technicians, request repair quotations, compare offers, book services, and review completed work.
+Customers can discover technicians, request repairs, compare quotations, book services, track repair progress, and review completed jobs.
 
-Technicians can receive repair requests, quote jobs, manage bookings, and build their professional reputation.
+Technicians can manage their services, receive eligible repair requests, submit quotations, manage bookings, and build their reputation.
 
-FixLink supports two service arrangements:
-
-- **On-site service:** The technician travels to the customer's location.
-- **Shop-based service:** The customer takes the item to the technician's registered shop.
-
-The goal is to make finding trustworthy repair services easier while creating a sustainable marketplace for independent technicians.
+FixLink aims to make finding reliable repair services easier, more transparent, and more accessible, starting in Ethiopia and expanding to other markets.
 
 ---
 
-## 1. Product Vision
+## Table of Contents
 
-Finding a reliable repair technician is often difficult. Customers may depend on personal recommendations, informal advertisements, or unverified contacts.
-
-FixLink aims to solve this by providing a structured marketplace where:
-
-- Customers can discover qualified technicians.
-- Technicians can find new customers.
-- Customers can compare quotations before accepting a job.
-- Technicians can operate from their shops, travel to customers, or offer both options.
-- Customers can see relevant technician and service-location information.
-- Completed jobs contribute to transparent reviews and marketplace reputation.
-- The platform earns revenue through commissions on successful jobs.
-
-FixLink is a marketplace facilitator, not a repair company.
+- [Product Vision](#product-vision)
+- [Target Users](#target-users)
+- [Core Marketplace Workflows](#core-marketplace-workflows)
+- [Service Modes](#service-modes)
+- [Location and Maps](#location-and-maps)
+- [Trust, Privacy and Security](#trust-privacy-and-security)
+- [Bookings and Repair Lifecycle](#bookings-and-repair-lifecycle)
+- [Business Model](#business-model)
+- [Reviews and Disputes](#reviews-and-disputes)
+- [Technical Architecture](#technical-architecture)
+- [AI and Agent Architecture](#ai-and-agent-architecture)
+- [Voice AI and Human Call-Center Support](#voice-ai-and-human-call-center-support)
+- [Authentication and Identity](#authentication-and-identity)
+- [Internationalization and Multi-Market Support](#internationalization-and-multi-market-support)
+- [Repository Structure](#repository-structure)
+- [Current Implementation Status](#current-implementation-status)
+- [Deployment Strategy](#deployment-strategy)
+- [Development Setup](#development-setup)
+- [MVP Scope](#mvp-scope)
+- [Roadmap](#roadmap)
+- [Development Principles](#development-principles)
 
 ---
 
-## 2. Target Users
+## Product Vision
 
-### 2.1 Customers
+Finding a trustworthy repair technician should not require relying entirely on personal recommendations, searching through social media, or contacting multiple repair shops individually.
 
-People who need repairs for:
+FixLink provides a centralized marketplace where customers can:
 
-- Refrigerators and freezers.
-- Washing machines.
-- Televisions.
-- Mobile phones.
-- Laptops and desktop computers.
-- Other household appliances and electronics.
-
-Customers can:
-
-- Register and manage their profiles.
-- Submit repair requests.
-- Upload photos of damaged items.
-- Specify their preferred service arrangement.
+- Find technicians offering relevant repair services.
+- Submit detailed repair requests.
+- Upload photos and describe device problems.
+- Choose where and how repairs should be performed.
 - Receive and compare quotations.
-- Select a technician.
-- Manage bookings.
+- Book a technician.
+- Follow the repair process.
 - Confirm completed work.
-- Submit reviews.
+- Review their experience.
 
-### 2.2 Technicians
+For technicians, FixLink provides an opportunity to:
 
-Independent repair professionals who want to find customers and grow their businesses.
+- Establish a professional presence.
+- Showcase approved repair competencies.
+- Define service availability and coverage.
+- Receive relevant customer requests.
+- Submit structured quotations.
+- Manage bookings and repair progress.
+- Build a verifiable reputation.
 
-Technicians can:
+The platform is designed around transparency, customer choice, technician accountability, and secure interactions.
 
-- Apply to join FixLink.
-- Provide identity and professional information.
-- Select their repair categories.
-- Specify their service arrangements.
-- Register their shop location when applicable.
-- Define their service coverage area when offering on-site repairs.
-- Receive relevant repair requests.
-- Submit quotations.
-- Manage bookings.
-- Track their completed jobs and commission balances.
+## Target Users
 
-Technicians are independent service providers, not employees of FixLink. They contract directly with customers.
+### 1. Customers
 
-### 2.3 Administrators
-
-Administrators manage marketplace quality and platform operations.
+Customers use FixLink to find repair services and manage their repair requests.
 
 They can:
 
-- Review technician applications.
-- Verify technician identity and experience.
-- Approve or reject applications.
-- Approve specific repair categories.
-- Manage service categories.
-- Review reported problems and disputes.
-- Monitor bookings and commissions.
-- Manage platform users.
+- Register and manage their accounts.
+- Browse repair categories and technicians.
+- Submit repair requests.
+- Upload device and problem photos.
+- Specify preferred service arrangements.
+- Receive and compare quotations.
+- Accept a quotation and create a booking.
+- Communicate about their repair.
+- Follow booking progress.
+- Confirm completed work.
+- Submit reviews.
+- Report problems and raise disputes.
+
+### 2. Technicians
+
+Technicians are independent service providers who offer repair services through the platform.
+
+They can:
+
+- Register as technicians.
+- Create and manage professional profiles.
+- Submit verification information.
+- Request approval for specific repair categories.
+- Define supported service modes.
+- Set service areas and availability.
+- Receive eligible repair requests.
+- Submit quotations.
+- Manage accepted bookings.
+- Update repair progress.
+- Mark work as completed.
+- View their commission obligations and history.
+
+Technician approval is category-specific.
+
+Approval to repair mobile phones does not automatically authorize a technician to offer refrigerator, television, or laptop repair services.
+
+### 3. Administrators
+
+Administrators oversee platform operations and trust.
+
+They can:
+
+- Manage users and technician accounts.
+- Review technician verification submissions.
+- Approve or reject category-specific competencies.
+- Manage repair categories.
+- Monitor requests, quotations, and bookings.
+- Handle disputes and reports.
+- Review commission records.
+- Manage platform configuration.
+- Oversee customer support.
+- Manage authorized human support agents.
+
+Administrative actions must be permission-controlled and auditable.
 
 ---
 
-## 3. Technician Registration and Verification
+## Core Marketplace Workflows
 
-Technician registration is application-based, not unrestricted public registration.
+### Customer Repair Requests
 
-A technician must apply and receive administrative approval before accessing customer repair requests.
-
-The application should collect:
-
-- Full name.
-- Phone number.
-- Profile information.
-- Identity verification information.
-- Skills and experience.
-- Repair categories.
-- Service modes.
-- Shop information, if applicable.
-- Service coverage area, if applicable.
-- Supporting documents or references where appropriate.
-
-### Category-specific approval
-
-Approval is specific to the technician's demonstrated skills.
-
-For example, approval for mobile phone repair does not automatically qualify someone to repair refrigerators or perform electrical installations.
-
-Administrators approve the technician for individual service categories.
-
-### Technician service modes
-
-Technicians can offer one or both service modes:
-
-**A. On-site service**
-
-The technician travels to the customer's location.
-
-Examples:
-
-- Refrigerator repair.
-- Washing machine repair.
-- Electrical installation.
-- Large appliance repair.
-
-The technician provides their service coverage area and may specify travel fees.
-
-**B. Shop-based service**
-
-The technician receives customers at their registered workshop or shop.
-
-Examples:
-
-- Mobile phone repair.
-- Laptop repair.
-- Television repair.
-- Small electronics repair.
-
-The technician provides:
-
-- Shop name, if applicable.
-- Shop address.
-- Shop location pin.
-- Contact information.
-- Opening hours, if available.
-
-**C. Both service modes**
-
-Technicians may offer both on-site and shop-based services.
-
-Their available service modes should be configurable per service category where practical.
-
----
-
-## 4. Customer Repair Requests
-
-Customers can create repair requests by providing:
+A customer creates a repair request containing:
 
 - Repair category.
-- Item or appliance information.
-- Problem description.
-- Photos, if available.
+- Device type and relevant details.
+- Description of the problem.
+- Optional photos or attachments.
 - Preferred service arrangement.
-- Location information when necessary.
-- Additional instructions.
+- Location information where necessary.
+- Preferred schedule or availability.
 
-### Customer service-arrangement options
+Customers can choose one of three service arrangements:
 
-Each request supports three choices:
+1. Technician visits the customer.
+2. Customer visits the technician's shop.
+3. Either arrangement is acceptable.
 
-1. **Technician comes to me:** The technician travels to the customer's specified location.
-2. **I'll visit the technician:** The customer takes the item to the technician's shop.
-3. **Either option works:** The customer is open to both arrangements.
+The platform matches requests with technicians whose approved competencies and service arrangements satisfy the request.
 
-The request should only be sent to technicians who are approved for the relevant repair category and offer a compatible service mode.
+Technicians should not receive requests outside their approved categories or service capabilities.
 
-### Location privacy
+### Technician Discovery
 
-For on-site requests, customers provide a location using:
+Customers should be able to discover technicians using relevant information such as:
 
-- GPS coordinates.
-- A map pin.
-- A manually entered address.
-- Nearby landmarks or additional directions.
+- Repair category.
+- Approved competencies.
+- Service mode.
+- Service coverage.
+- Availability.
+- Customer reviews.
+- Relevant profile information.
 
-A customer's precise home address must not be exposed to every technician browsing requests.
+The platform should avoid presenting unapproved competencies as verified services.
 
-The platform should reveal precise location information only to the selected technician at the appropriate booking stage.
+### Quotations
 
-For shop-based requests, customers do not need to provide their home address. They need access to the selected technician's shop location and directions.
-
----
-
-## 5. Quotations and Technician Selection
-
-Approved technicians can review compatible repair requests and submit quotations.
+Eligible technicians can submit quotations for repair requests.
 
 A quotation should include:
 
 - Proposed price.
-- Repair description or scope.
-- Estimated completion time.
-- Service arrangement.
-- Service location.
-- Travel fee, if applicable.
-- Additional conditions or notes.
+- Description of the work.
+- Expected completion time.
+- Service mode.
+- Service location or applicable travel fee.
+- Relevant conditions and limitations.
 
-The customer can compare quotations and select a technician.
+Customers can compare quotations and select the most suitable technician.
 
-The agreed service arrangement and location must be preserved in the resulting booking.
+Accepting a quotation creates the corresponding booking.
 
-A technician must not silently change an accepted service arrangement or price. Changes require customer agreement.
+The accepted quotation becomes the agreed basis for the booking.
 
----
+Changes to price, scope, service arrangement, or other material terms require customer agreement.
 
-## 6. Booking and Repair Workflow
-
-A typical workflow:
-
-1. Customer submits a repair request.
-2. Platform identifies eligible technicians.
-3. Technicians submit quotations.
-4. Customer compares quotations.
-5. Customer selects a technician and quotation.
-6. Booking is created.
-7. Customer and technician coordinate the repair.
-8. Technician performs the repair.
-9. Technician marks the job as completed.
-10. Customer confirms completion or reports a problem.
-11. Completed work becomes eligible for review and commission accounting.
-
-### Booking statuses
-
-Suggested booking states:
-
-- `REQUESTED`
-- `QUOTED`
-- `ACCEPTED`
-- `IN_PROGRESS`
-- `AWAITING_PARTS`
-- `COMPLETED`
-- `CONFIRMED`
-- `CANCELLED`
-- `DISPUTED`
-
-Status changes must follow authorized transitions.
-
-A technician cannot unilaterally finalize a booking as customer-confirmed.
-
-The platform must preserve a history of important booking events.
-
-### Service-mode-specific workflow
-
-**On-site booking**
-
-- Customer provides a service location.
-- Technician accepts the booking.
-- Technician travels to the customer.
-- Customer can receive relevant arrival or location updates when available.
-- Technician performs the repair.
-
-**Shop-based booking**
-
-- Technician provides the registered shop location.
-- Customer receives shop address and directions.
-- Customer visits the shop.
-- Technician receives and repairs the item.
-- Customer confirms completion.
-
-The system should not require technician dispatch or live GPS tracking for shop-based bookings.
+The platform must preserve the accepted quotation and subsequent agreed changes for accountability.
 
 ---
 
-## 7. Location and Maps
+## Service Modes
 
-FixLink uses location information to make service discovery and coordination easier.
+FixLink supports three service arrangements:
 
-Proposed technologies:
+### On-Site Service
 
-- OpenStreetMap.
-- Leaflet.
-- Browser Geolocation API.
-- Supabase Realtime for optional live location updates.
+The technician travels to the customer's location.
 
-### MVP location features
+The technician's service coverage and availability must support the requested location.
 
-- Customers can select a location pin for on-site repair requests.
-- Technicians can register their shop locations.
-- Customers can view shop locations on a map.
-- Technicians can specify their service coverage areas.
+The customer's precise address must remain private until the appropriate booking stage.
 
-### Optional live tracking
+### Shop-Based Service
 
-For on-site bookings, technicians may optionally share their location while traveling to an accepted job.
+The customer visits the technician's registered workshop or shop.
 
-Location sharing should:
+The technician's shop location can be displayed to customers where appropriate.
 
-- Be limited to the relevant active booking.
-- Be visible only to the relevant customer.
-- Stop when the technician arrives, the booking is cancelled, or the job ends.
-- Avoid unnecessary location-data retention.
+The customer's home address is not required for this arrangement.
 
-Background GPS tracking is not part of the MVP.
+### Flexible Service
 
-Live tracking is a stretch feature and must not delay delivery of the core marketplace.
+Technicians may offer both on-site and shop-based services.
+
+Customers can select their preferred arrangement or allow eligible technicians to propose either option.
+
+Service eligibility must be checked against the technician's approved categories and supported service modes.
 
 ---
 
-## 8. Business Model and Commission
+## Location and Maps
 
-FixLink earns revenue through a commission on successfully completed jobs.
+FixLink is a location-aware marketplace.
 
-For example, if a completed repair costs ETB 2,000 and the illustrative commission rate is 10%, the platform commission would be ETB 200.
+The initial mapping architecture is based on open mapping technologies.
 
-This is an example, not a finalized commission rate.
+Planned technologies include:
 
-### Direct customer-technician payments
+- OpenStreetMap for map data.
+- Leaflet for interactive maps.
+- Browser geolocation with explicit user permission.
+- Geocoding for address and location lookup.
+- Routing and distance calculations where needed.
 
-For the initial MVP:
+Potential location features include:
+
+- Customer-selected repair locations.
+- Technician shop locations.
+- Technician service coverage.
+- Location-based technician discovery.
+- Service-area validation.
+- Distance estimates.
+- Map-based service discovery.
+
+### Location Privacy
+
+Location access must be purpose-specific and permission-based.
+
+The platform must distinguish between:
+
+- Approximate location used for discovery.
+- Shop location intended for public display.
+- Private customer service address.
+- Technician service coverage.
+
+A customer's precise home address must not be exposed to every technician who can see a repair request.
+
+It should only become available at the appropriate stage of an accepted service arrangement.
+
+Shop-based bookings must not require unnecessary customer home-location information.
+
+Live technician GPS tracking and background location collection are not required for the initial MVP.
+
+---
+
+## Trust, Privacy and Security
+
+Trust is central to FixLink.
+
+The platform must implement:
+
+- Secure authentication and session management.
+- Role-based access control.
+- Category-specific technician approval.
+- Protected customer contact and location information.
+- Booking-level authorization.
+- Secure file access.
+- Auditable administrative operations.
+- Rate limiting for sensitive public endpoints.
+- Validation of all incoming requests.
+- Protection against unauthorized booking and quotation changes.
+
+Technicians must only access requests and customer information they are authorized to access.
+
+Customers must only access their own requests, quotations, bookings, and associated information.
+
+Administrative privileges must be explicitly assigned.
+
+Sensitive operations should be logged and auditable.
+
+Uploaded documents and repair photos must not be publicly accessible by default.
+
+---
+
+## Bookings and Repair Lifecycle
+
+A booking represents an agreed repair arrangement between a customer and a technician.
+
+The initial booking lifecycle includes:
+
+| Status | Description |
+|---|---|
+| REQUESTED | Repair request has been submitted. |
+| QUOTED | One or more quotations have been submitted. |
+| ACCEPTED | Customer has accepted a quotation. |
+| IN_PROGRESS | Repair work has started. |
+| AWAITING_PARTS | Work is temporarily waiting for required parts. |
+| COMPLETED | Technician has marked the repair as completed. |
+| CONFIRMED | Customer has confirmed successful completion. |
+| CANCELLED | Booking has been cancelled. |
+| DISPUTED | A dispute has been raised. |
+
+The backend must validate allowed state transitions.
+
+Technicians can mark work as completed, but cannot confirm completion on behalf of customers.
+
+Customer confirmation is required to establish successful completion for the platform's commission and review workflows.
+
+Disputes and cancellations must preserve relevant booking history.
+
+The platform should maintain a clear history of material booking events and agreed changes.
+
+---
+
+## Business Model
+
+FixLink operates as a marketplace connecting customers with independent technicians.
+
+The platform earns revenue through commissions on successfully completed repair bookings.
+
+The initial business model follows these principles:
 
 - Customers pay technicians directly.
-- Technicians receive payment themselves.
-- FixLink does not hold customer funds.
-- FixLink does not provide escrow or payment processing.
+- FixLink does not initially hold customer funds.
+- FixLink does not provide escrow.
+- Commissions are recorded against eligible completed bookings.
+- Commission calculations and settlement records must be auditable.
 
-This keeps the initial system simpler and avoids introducing unnecessary payment infrastructure.
+The platform should maintain an internal commission ledger.
 
-### Commission accounting
+Commission rules should be configurable rather than permanently hardcoded into booking logic.
 
-The platform records the commission associated with completed jobs.
-
-Booking, customer-technician payment, commission calculation, and commission settlement must remain separate concepts.
-
-The system should maintain an auditable commission ledger.
-
-Commission records must not be silently modified or deleted.
-
-### Early marketplace strategy
-
-FixLink should prioritize building trust, attracting customers, and retaining good technicians.
-
-The initial commission policy should be flexible and transparent.
-
-Avoid aggressive commission enforcement before the marketplace has established meaningful value.
-
-The platform should encourage voluntary settlement and gradually introduce reasonable outstanding-balance limits as the marketplace matures.
-
-Long-term retention should come from useful customer demand, reputation, repeat business, and reliable matching rather than coercive restrictions.
+Market-specific commission policies may be introduced as FixLink expands.
 
 ---
 
-## 9. Reviews and Reputation
+## Reviews and Disputes
 
-Customers can review technicians after completed jobs.
+### Reviews
 
-Reviews should be connected to legitimate bookings.
+Customers can review technicians after successfully completed bookings.
 
-Possible review information:
+Reviews help customers make informed decisions and allow technicians to build a reputation.
 
-- Overall rating.
-- Service quality.
-- Communication.
-- Professionalism.
-- Written feedback.
+Review eligibility must be enforced by the backend.
 
-Technicians should also have an opportunity to respond to reviews where appropriate.
+Only customers associated with eligible completed bookings may submit reviews.
 
-Financial disputes must not manipulate or erase legitimate service history.
+The platform should prevent duplicate reviews for the same booking unless an explicit review-editing policy is implemented.
 
-The platform should provide a way to report suspicious reviews or misconduct.
+### Disputes
 
----
+Customers and technicians need a way to report problems.
 
-## 10. Disputes and Customer Protection
+Potential dispute scenarios include:
 
-The MVP should provide a basic reporting and dispute mechanism.
+- Work was not completed.
+- Repair quality was unsatisfactory.
+- The agreed price changed without approval.
+- A customer or technician did not attend.
+- Damage occurred during the repair.
+- The parties disagree about the agreed scope of work.
 
-Examples:
+Disputes should be associated with their relevant bookings.
 
-- Technician does not arrive.
-- Customer does not show up.
-- Repair is incomplete.
-- Agreed price changes unexpectedly.
-- Item is damaged during service.
-- Customer and technician disagree about completion.
+Administrators should be able to review evidence, booking history, quotations, and communications before making a decision.
 
-Administrators can review reported cases and record their decisions.
-
-FixLink facilitates communication and marketplace accountability, but the service contract remains between the customer and independent technician.
+The dispute process must not allow either party to alter the original accepted agreement without an auditable record.
 
 ---
 
-## 11. Technical Architecture
+## Technical Architecture
+
+FixLink uses a TypeScript-based full-stack architecture.
+
+The initial architecture is a modular monolith, not a microservices system.
+
+This keeps development, deployment, and maintenance manageable while allowing the application to grow through well-defined modules.
 
 ### Frontend
 
-- Next.js.
-- React.
-- TypeScript.
-- Tailwind CSS.
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+
+The frontend provides customer, technician, and administrative interfaces.
 
 ### Backend
 
-- NestJS.
-- TypeScript.
-- Express HTTP adapter.
+- NestJS
+- TypeScript
+- Node.js
 
-### Database and infrastructure
+The backend owns marketplace business logic, authentication, authorization, booking workflows, commissions, and integrations.
 
-- PostgreSQL through Supabase.
-- Prisma ORM.
-- Supabase Auth.
-- Supabase Storage.
-- Supabase Realtime.
+### Database
+
+- PostgreSQL
+- Drizzle ORM
+
+PostgreSQL is the authoritative source of application data.
+
+Drizzle provides typed database access and schema management.
+
+Database migrations must be maintained and committed to source control.
+
+### File Storage
+
+The portfolio MVP may use Supabase Storage.
+
+The application should interact with storage through a provider-independent storage service.
+
+A future self-hosted deployment may use Garage, an S3-compatible object-storage solution.
+
+The application should not depend directly on Supabase-specific storage behavior.
 
 ### Maps
 
+Planned mapping technologies:
+
 - OpenStreetMap.
 - Leaflet.
+- Replaceable geocoding and routing integrations.
 
-### Deployment
+Map and geolocation providers should be isolated behind appropriate application services.
 
-- GitHub for source control.
-- Vercel for frontend hosting.
-- Render for the backend demo service.
-- Supabase for database, authentication, and storage.
+### External Integrations
 
-The initial deployment should use free tiers where practical.
+External services may be used for infrastructure and specialized capabilities.
 
-Free hosting services may sleep, pause, or impose resource limits. They are suitable for a portfolio demonstration, not a guarantee of production-grade uptime. Database exports and backups should be handled regularly.
+Examples include:
 
----
+- Hosted PostgreSQL.
+- Object storage.
+- Email delivery.
+- SMS delivery.
+- Telephony.
+- AI models.
+- Geocoding and routing.
 
-## 12. Initial Database Entities
-
-The initial relational data model should include:
-
-- User
-- CustomerProfile
-- TechnicianProfile
-- TechnicianApplication
-- TechnicianVerification
-- ServiceCategory
-- TechnicianServiceCategory
-- TechnicianServiceMode
-- TechnicianShop
-- ServiceArea
-- ServiceRequest
-- ServiceRequestImage
-- Quotation
-- Booking
-- BookingStatusHistory
-- TechnicianLocationUpdate
-- Transaction
-- CommissionLedger
-- CommissionSettlement
-- Review
-- Dispute
-- AdminAuditLog
-
-### Important relationships
-
-- A technician can have multiple approved service categories.
-- A technician can offer one or both service modes.
-- A technician may have a registered shop.
-- A technician may serve multiple geographic areas.
-- A customer can create multiple service requests.
-- A service request can receive multiple quotations.
-- A quotation belongs to one technician and one service request.
-- An accepted quotation creates a booking.
-- A booking preserves its agreed service mode and location.
-- A completed booking can generate a commission ledger entry.
-- A completed booking can receive a review.
-
-### Data integrity
-
-Use PostgreSQL relational constraints and transactions for important operations.
-
-Store monetary values using integer minor units or an appropriate exact decimal type. Never use floating-point numbers for financial calculations.
-
-Use database transactions for operations that must succeed or fail together.
+External providers should not own FixLink's core marketplace business rules.
 
 ---
 
-## 13. Security and Authorization
+## AI and Agent Architecture
 
-Security must be enforced by the backend, not merely by hiding frontend controls.
+FixLink is designed to be AI-optional and agent-ready.
 
-Important requirements:
+AI should enhance the platform without becoming a requirement for its core operations.
 
-- Role-based authorization.
-- Server-side permission checks.
-- Category-specific technician approval.
-- Input validation.
-- Rate limiting.
-- Private storage for sensitive documents.
-- Booking access restricted to relevant users.
-- Location access restricted to authorized bookings.
-- Commission records protected from unauthorized modification.
-- Administrative actions recorded in audit logs.
-- Secrets and credentials excluded from source control.
+The marketplace must remain fully functional without AI services.
 
-A technician must not access requests outside their approved categories or compatible service modes.
+### Core Principles
 
-Customers must not access another customer's private booking information.
+- AI is an enhancement, not a dependency.
+- Conventional interfaces remain available.
+- Business rules remain in the FixLink backend.
+- AI providers must be replaceable.
+- Agents must use controlled backend operations.
+- Agents must not have unrestricted database access.
+- Sensitive operations must enforce normal authorization rules.
+- Human oversight must remain available where appropriate.
 
----
+### Planned AI Capabilities
 
-## 14. MVP Scope
+AI may assist with:
 
-The MVP must demonstrate a functioning repair-services marketplace.
+- Understanding customer repair descriptions.
+- Categorizing repair requests.
+- Improving customer support.
+- Helping technicians manage requests.
+- Summarizing conversations.
+- Assisting administrators.
+- Identifying operational patterns.
+- Generating business insights.
+- Voice-based customer interaction.
 
-### Included
+AI-generated information must not be treated as authoritative without appropriate backend validation.
 
-- Customer registration and authentication.
-- Technician application.
-- Administrative technician approval.
-- Category-specific technician approval.
-- Technician service-mode configuration.
-- Technician shop location registration.
-- Customer repair requests.
-- Customer selection of on-site, shop-based, or either service arrangement.
-- Request eligibility based on technician categories and service modes.
-- Technician quotations.
-- Customer quotation selection.
-- Booking creation and status management.
-- Basic reviews.
-- Commission calculation and ledger.
-- Map pins for customer and shop locations.
-- Basic dispute reporting.
-- Deployment and documentation.
+For example, an AI agent cannot invent a technician's availability, fabricate a quotation, or confirm a booking without a valid authorized backend operation.
 
-### Excluded from the 14-day MVP
+### Agent Architecture
 
-- Native Android and iOS applications.
-- Integrated customer payments.
-- Escrow.
-- Technician payouts.
-- Automated identity-verification integrations.
-- AI-powered technician matching.
-- Advanced route optimization.
-- Background GPS tracking.
-- Complex live ETA prediction.
-- Multi-country support.
-- Advanced analytics.
-- Sophisticated dispute-resolution automation.
+The future agent architecture will include:
 
-The goal is a complete, demonstrable core workflow, not a fully mature commercial platform.
+- Agent orchestration.
+- Conversation and session management.
+- AI provider adapters.
+- Structured agent tools.
+- Permission and context management.
+- Human handoff.
+- Audit logging.
+
+Agents interact with controlled tools that invoke existing FixLink domain services.
+
+The same business operations must be available through conventional application interfaces and authorized agent interactions.
+
+The backend remains the source of truth.
+
+### AI Providers
+
+Gemini is the initial AI provider under consideration.
+
+The architecture should allow other language-model providers and speech services to be integrated without changing marketplace business logic.
 
 ---
 
-## 15. Fourteen-Day Implementation Plan
+## Voice AI and Human Call-Center Support
 
-The first project has a strict maximum implementation period of 14 days.
+FixLink is planned to support telephone-based customer and technician assistance through AI voice agents and human support.
 
-### Days 1–2: Foundation
+The goal is to provide accessible support without requiring customers to navigate the application for every interaction.
 
-- Create GitHub repository.
-- Initialize Next.js frontend.
-- Initialize NestJS backend.
-- Configure Supabase.
-- Configure Prisma.
-- Create initial database schema.
-- Implement authentication foundation.
+### Voice AI Agent
 
-### Days 3–4: Technician onboarding
+The voice AI agent may assist with:
 
-- Technician application form.
-- Technician profile.
-- Service category selection.
-- Service-mode selection.
-- Shop information and location.
-- Admin application review.
-- Category-specific approval.
+- Understanding customer inquiries.
+- Repair-service discovery.
+- Repair-request creation.
+- Booking inquiries.
+- Booking status checks.
+- General platform assistance.
+- Technician support.
+- Authorized customer-support operations.
 
-### Days 5–6: Customer marketplace
+The initial voice AI provider under consideration is Gemini Live.
 
-- Customer dashboard.
-- Service category browsing.
-- Repair request creation.
-- Image uploads.
-- Service arrangement selection.
-- Location pin selection for on-site requests.
+### Human Call-Center Fallback
 
-### Days 7–9: Quotations and bookings
+A manual human-support system is a first-class part of the architecture.
 
-- Eligible technician request discovery.
-- Quotation submission.
-- Quotation comparison.
-- Customer technician selection.
-- Booking creation.
-- Booking status transitions.
-- Shop-based booking details and directions.
+Customers must be able to request human assistance instead of being forced to interact with an AI agent.
 
-### Days 10–11: Commission and reputation
+Human escalation should also occur when:
 
-- Commission calculation.
-- Commission ledger.
-- Basic settlement tracking.
-- Customer reviews.
-- Basic dispute reporting.
+- The AI cannot understand the caller.
+- The AI cannot resolve the issue.
+- The caller repeatedly experiences misunderstandings.
+- A complaint or dispute requires human judgment.
+- A sensitive situation requires human intervention.
+- AI or telephony infrastructure becomes unavailable.
 
-### Day 12: Location features
+### Remote Human Support
 
-- Map display.
-- Technician shop markers.
-- Customer service-location markers.
-- Optional basic location updates for active on-site bookings, only if the core workflow is already complete.
+The initial human call-center model will allow authorized FixLink administrators and support staff to answer calls remotely.
 
-### Days 13–14: Quality and deployment
+FixLink does not need to establish a physical call-center office for the initial implementation.
 
-- Test customer workflows.
-- Test technician workflows.
-- Test administrator workflows.
-- Test service-mode restrictions.
-- Test authorization and data privacy.
-- Fix critical bugs.
-- Deploy frontend and backend.
-- Complete README and API documentation.
-- Capture portfolio screenshots.
+Support agents should be able to access a secure support dashboard and answer assigned calls from wherever they are.
 
----
+The system should support:
 
-## 16. Definition of Done
+- Agent availability.
+- Call queues.
+- Inbound and outbound calls.
+- AI-to-human handoff.
+- Conversation summaries.
+- Customer and booking context.
+- Support-case management.
+- Call history and dispositions.
+- Escalation and reassignment.
 
-FixLink's MVP is complete when:
+The customer should not have to repeat their entire conversation when transferred from an AI agent to a human.
 
-1. A customer can register and submit a repair request.
-2. A technician cannot access marketplace requests before approval.
-3. An administrator can approve technicians for specific repair categories.
-4. Technicians can specify whether they provide on-site service, shop-based service, or both.
-5. Customers can choose their preferred service arrangement.
-6. Only compatible technicians receive or access the request.
-7. Technicians can submit quotations.
-8. Customers can compare and accept quotations.
-9. The booking preserves the agreed service mode and location.
-10. Both shop-based and on-site bookings can be completed.
-11. Completed jobs generate auditable commission records.
-12. Customers can review completed jobs.
-13. Customer and technician information is protected by appropriate authorization.
-14. The application is deployed and demonstrable.
+### Planned Voice Infrastructure
+
+Technologies under consideration:
+
+- LiveKit for real-time voice infrastructure and agent handoff.
+- Gemini Live for conversational AI.
+- SIP-compatible telephony integration.
+- A replaceable telephony provider.
+- NestJS for business operations and authorization.
+
+Ethio telecom will be investigated as a potential local telephony integration provider.
+
+Telephony integration, number availability, SIP access, pricing, and call-transfer capabilities must be verified before selecting a production provider.
+
+Voice AI and human support are planned capabilities, not part of the current implemented MVP.
 
 ---
 
-## 17. Repository Structure
+## Authentication and Identity
 
-Suggested monorepo structure:
+FixLink owns its authentication and authorization architecture.
+
+Authentication is implemented in the NestJS backend rather than delegated to a hosted authentication provider.
+
+The design separates identity providers from communication and verification gateways.
+
+### Current Authentication Foundation
+
+The initial authentication implementation includes:
+
+- Email and password registration.
+- Email and password login.
+- Argon2id password hashing.
+- Short-lived JWT access tokens.
+- Opaque refresh tokens.
+- Hashed refresh-token storage.
+- Refresh-token rotation.
+- Refresh-token reuse detection.
+- Server-side sessions.
+- Session revocation.
+- Logout.
+- Protected routes using access-token guards.
+
+Refresh tokens are stored in secure, HTTP-only cookies for browser use.
+
+### Planned Identity Providers
+
+Potential future identity providers include:
+
+- Telegram Login.
+- Google.
+- Apple.
+- Passkeys.
+
+External identity providers should use established authentication protocols such as OpenID Connect where applicable.
+
+Provider identities should be linked through verified provider-specific identifiers.
+
+Accounts must not be automatically linked merely because two providers return matching email addresses or phone numbers.
+
+### Verification and Delivery
+
+Identity providers and message-delivery gateways are separate concerns.
+
+Potential delivery channels include:
+
+- Email.
+- SMS.
+- WhatsApp.
+- Telegram Bot API.
+
+These channels may be used for account verification, recovery, notifications, and other communication workflows.
+
+The platform should support replaceable delivery providers.
+
+Telegram Login and Telegram Bot messaging are separate capabilities. A Telegram bot must not be assumed to deliver OTP messages to arbitrary phone numbers without the required user interaction and authorization.
+
+---
+
+## Internationalization and Multi-Market Support
+
+FixLink will initially focus on Ethiopia, with future expansion to the United States and other markets.
+
+The application should be designed to support multiple countries without duplicating the core marketplace implementation.
+
+### Multi-Market Principles
+
+The architecture should support:
+
+- Multiple countries and markets.
+- Market-specific currencies.
+- Different service areas.
+- Localized user interfaces.
+- Market-specific commission rules.
+- Local phone-number formats.
+- Time zones.
+- Address formats.
+- Market-specific business and compliance rules.
+
+### Planned Data Design
+
+Market-sensitive business records should have explicit market context.
+
+Potential entities include:
+
+- Markets.
+- Market memberships.
+- Market-specific service areas.
+- Technician market availability.
+- Market-specific category approvals.
+- Market-specific commission configuration.
+
+One user may participate in multiple markets.
+
+Technician approval in one market must not automatically grant approval in another market.
+
+### Currency and Time
+
+Amounts should use integer minor units rather than floating-point monetary values.
+
+Currency should be represented using ISO currency codes.
+
+Dates and timestamps should be stored consistently in UTC and displayed using the relevant market or user time zone.
+
+Phone numbers should use international E.164 formatting where applicable.
+
+### Compliance
+
+Expansion into new countries requires review of local privacy, consumer-protection, payment, telecommunications, and data-residency requirements.
+
+The initial implementation should avoid unnecessary assumptions that all markets follow the same regulatory rules.
+
+---
+
+## Repository Structure
+
+The current repository is organized as a monorepo.
 
 ```text
 fixlink/
-  apps/
-    web/
-    api/
-  docs/
-    architecture.md
-    database.md
-    api.md
-  README.md
-  .gitignore
+├── AGENTS.md
+├── README.md
+├── package.json
+├── package-lock.json
+├── apps/
+│   ├── api/
+│   │   ├── drizzle/
+│   │   ├── src/
+│   │   │   ├── auth/
+│   │   │   │   ├── dto/
+│   │   │   │   └── guards/
+│   │   │   ├── database/
+│   │   │   │   └── schema/
+│   │   │   ├── app.controller.ts
+│   │   │   ├── app.module.ts
+│   │   │   ├── app.service.ts
+│   │   │   └── main.ts
+│   │   ├── package.json
+│   │   └── drizzle.config.ts
+│   └── web/
+│       ├── app/
+│       ├── package.json
+│       └── ...
+├── packages/
+│   └── shared/
+│       └── package.json
+└── docs/
 ```
+The repository will evolve as new modules and shared packages are introduced.
+Potential future backend modules include:
+```text
+apps/api/src/
+├── auth/
+├── users/
+├── technicians/
+├── categories/
+├── service-areas/
+├── requests/
+├── quotations/
+├── bookings/
+├── commissions/
+├── reviews/
+├── disputes/
+├── notifications/
+├── storage/
+├── support/
+├── agents/
+├── voice/
+├── audit/
+└── database/
+```
+These represent the intended architectural direction, not a claim that all modules currently exist.
+---
 
-Frontend and backend should remain separate applications within one repository.
+## Current Implementation Status
+
+FixLink is under active development.
+
+The repository and initial backend foundation have been established.
+
+### Implemented
+
+- [x] Monorepo initialized.
+- [x] Git repository created and connected to GitHub.
+- [x] Next.js frontend scaffolded.
+- [x] NestJS backend scaffolded.
+- [x] PostgreSQL integration.
+- [x] Drizzle ORM integration.
+- [x] Database migration foundation.
+- [x] Environment-variable loading.
+- [x] Database health check.
+- [x] Email/password registration.
+- [x] Email/password login.
+- [x] Argon2id password hashing.
+- [x] JWT access-token generation and validation.
+- [x] Refresh-token rotation and reuse detection.
+- [x] Server-side session management.
+- [x] Logout and session revocation.
+
+### Planned or In Progress
+
+- [ ] Customer-facing marketplace interface.
+- [ ] Technician-facing marketplace interface.
+- [ ] Technician registration and approval workflows.
+- [ ] Repair categories and competencies.
+- [ ] Repair requests.
+- [ ] Quotation management.
+- [ ] Booking lifecycle.
+- [ ] Location and map integration.
+- [ ] Customer and technician communication.
+- [ ] Reviews.
+- [ ] Disputes.
+- [ ] Commission ledger.
+- [ ] Email and SMS delivery.
+- [ ] File storage integration.
+- [ ] Administrative dashboard.
+- [ ] Human support dashboard.
+- [ ] AI agent integration.
+- [ ] Voice AI and telephony integration.
+
+Features in this section must not be considered implemented merely because their architectural direction has been documented.
 
 ---
 
-## 18. Development Philosophy
+## Deployment Strategy
 
-FixLink should be built around practical marketplace value.
+FixLink follows a phased deployment strategy.
 
-### Priorities
+The initial goal is to build and demonstrate the portfolio MVP using available free hosting tiers.
 
-1. Trustworthy technicians.
-2. Useful customer demand.
-3. Clear service arrangements.
-4. Reliable booking workflows.
-5. Fair and transparent commission accounting.
-6. Privacy and security.
-7. Simple, maintainable architecture.
+A self-hosted VPS is a future deployment option, not an initial requirement.
 
-Avoid unnecessary complexity.
+### Phase 1: Portfolio MVP
 
-Do not build advanced features before the core marketplace works.
+The initial deployment strategy is:
 
-The first version should solve a real problem for customers and technicians, even if some operations remain manual.
+| Component | Planned Platform |
+|---|---|
+| Frontend | Vercel |
+| Backend API | Render |
+| PostgreSQL | Supabase |
+| File storage | Supabase Storage, if needed |
+| Source control | GitHub |
+| CI/CD | GitHub Actions or platform integrations |
 
-**Fourteen days. One functioning marketplace. No scope creep.**
+The application should remain portable and avoid unnecessary dependency on platform-specific features.
+
+Supabase is used as managed PostgreSQL infrastructure and potentially object storage.
+
+FixLink retains ownership of its:
+
+- Authentication.
+- Authorization.
+- Marketplace logic.
+- Database schema.
+- Booking workflows.
+- Commission logic.
+- Domain services.
+
+Supabase Auth and Supabase Realtime are not required architectural dependencies.
+
+Free-tier limitations, inactivity policies, resource limits, and deployment behavior must be checked at the time of deployment.
+
+The application must not depend on local filesystem persistence in hosting environments where application storage is ephemeral.
+
+### Phase 2: Self-Hosted VPS
+
+When real usage, reliability requirements, data-residency requirements, or infrastructure costs justify migration, FixLink may move to a self-hosted VPS.
+
+The planned VPS stack is:
+
+| Component | Planned Technology |
+|---|---|
+| Containerization | Docker |
+| Service orchestration | Docker Compose |
+| Reverse proxy | Caddy |
+| Frontend | Next.js |
+| Backend | NestJS |
+| Database | PostgreSQL |
+| Object storage | Garage |
+| HTTPS | Caddy automatic TLS |
+| Monitoring | To be selected |
+| Backups | Automated encrypted off-server backups |
+
+The intended deployment structure:
+
+```text
+VPS
+│
+└── Docker Compose
+    │
+    ├── Caddy
+    │   └── HTTPS and reverse proxy
+    │
+    ├── Web
+    │   └── Next.js
+    │
+    ├── API
+    │   └── NestJS
+    │
+    ├── PostgreSQL
+    │
+    └── Garage
+        └── S3-compatible object storage
+
+```
+
+Only the necessary public entry points should be exposed.
+Internal services such as PostgreSQL and administrative storage interfaces should remain on private Docker networks.
+Persistent volumes must be used for database and object-storage data.
+Backups must be stored separately from the VPS so that server failure does not destroy the only copy of application data.
+The deployment should be reproducible using version-controlled Dockerfiles and Docker Compose configuration.
+
+
+## Portability
+
+The application should not require a complete rewrite when moving between deployment providers.
+
+This requires:
+
+- Standard PostgreSQL.
+- Drizzle migrations.
+- Provider-independent authentication.
+- Replaceable object storage.
+- Replaceable email and SMS delivery.
+- Replaceable AI providers.
+- Environment-based configuration.
+- Containerized deployment.
+
+---
+
+## Development Setup
+
+### Prerequisites
+
+- Node.js.
+- npm.
+- PostgreSQL.
+- Git.
+
+Docker is not required for the initial local development environment.
+
+### Clone the Repository
+
+```bash
+git clone git@github.com:anwarendo/fixlink.git
+cd fixlink
+```
+
+### Install Dependencies
+
+```bash
+npm install
+```
+
+### Database
+
+Create a PostgreSQL database and configure the backend database connection through the API environment configuration.
+
+The API requires a valid `DATABASE_URL`.
+
+Authentication also requires an appropriately generated `ACCESS_TOKEN_SECRET` containing at least 32 bytes of secret material, encoded using base64url.
+
+Environment files must remain private and must never be committed to Git.
+
+Use the package scripts and application-specific instructions as they evolve.
+
+---
+
+## MVP Scope
+
+The MVP should focus on proving the core marketplace workflow.
+
+### Included in the Initial MVP
+
+- Customer registration and login.
+- Technician registration.
+- Technician profile management.
+- Technician verification and category approval.
+- Repair categories.
+- Repair request creation.
+- Photo attachments.
+- Service-mode selection.
+- Technician request eligibility.
+- Quotation submission.
+- Quotation comparison.
+- Quotation acceptance.
+- Booking management.
+- Basic booking status updates.
+- Customer confirmation.
+- Basic administrative oversight.
+- Reviews for eligible completed bookings.
+- Basic commission tracking.
+
+### Excluded from the Initial MVP
+
+- Real-time technician GPS tracking.
+- Background location tracking.
+- Automated dispatch systems.
+- Escrow and payment processing.
+- Complex automated settlement.
+- Full AI call-center implementation.
+- Advanced conversational agents.
+- Multi-country production operations.
+- Microservices.
+- Kubernetes.
+- Large-scale distributed infrastructure.
+
+These capabilities may be considered after the core marketplace has been validated.
+
+---
+
+## Roadmap
+
+The roadmap is iterative and may change based on development progress and feedback.
+
+### Stage 1: Foundation
+
+- Repository and monorepo setup.
+- Backend and frontend foundations.
+- Database schema and migrations.
+- Authentication and sessions.
+- Initial application structure.
+
+### Stage 2: Core Marketplace
+
+- Customer and technician profiles.
+- Technician verification.
+- Repair categories.
+- Repair requests.
+- Quotation workflows.
+- Booking lifecycle.
+- Basic administrative operations.
+
+### Stage 3: Marketplace Experience
+
+- Location and map integration.
+- Technician discovery.
+- File and image storage.
+- Customer and technician notifications.
+- Reviews.
+- Dispute handling.
+- Commission tracking.
+
+### Stage 4: Portfolio Deployment
+
+- Frontend deployment.
+- Backend deployment.
+- Hosted PostgreSQL.
+- Storage integration.
+- Environment configuration.
+- Production security review.
+- Basic monitoring and backups.
+
+### Stage 5: Communication and AI
+
+- Email delivery.
+- SMS integration.
+- Telegram integration.
+- AI-assisted customer support.
+- Structured agent tools.
+- AI voice agent.
+- Human call-center dashboard.
+- AI-to-human call handoff.
+- Remote support-agent operations.
+
+### Stage 6: Self-Hosted Infrastructure
+
+- Dockerfiles.
+- Docker Compose.
+- Caddy reverse proxy.
+- Self-hosted PostgreSQL.
+- Garage object storage.
+- Automated backups.
+- Monitoring and recovery procedures.
+
+### Stage 7: Expansion
+
+- Additional markets.
+- Market-specific configuration.
+- Additional languages.
+- More identity providers.
+- Additional communication channels.
+- Advanced AI-assisted workflows.
+
+---
+
+## Development Principles
+
+FixLink follows these principles:
+
+### 1. Build the Core Before Expanding
+
+The initial priority is a reliable marketplace workflow.
+
+New features must not unnecessarily delay the MVP.
+
+### 2. Modular Monolith First
+
+Keep the backend organized into well-defined modules.
+
+Avoid premature microservices and distributed complexity.
+
+### 3. Own the Business Logic
+
+Authentication, authorization, bookings, commissions, disputes, and marketplace rules belong to FixLink.
+
+External services provide infrastructure and specialized capabilities, not ownership of the business domain.
+
+### 4. Provider Independence
+
+Avoid unnecessary lock-in to hosting, database, storage, authentication, communication, and AI providers.
+
+Use adapters and well-defined interfaces where integrations may change.
+
+### 5. AI-Optional, Agent-Ready
+
+AI should improve the customer and technician experience without becoming necessary for essential platform operations.
+
+Every core operation must remain accessible through conventional application interfaces and backend APIs.
+
+### 6. Security and Privacy by Design
+
+Customer information, technician records, uploaded files, location data, and administrative operations must be protected through explicit authorization and access controls.
+
+### 7. Build for Multiple Markets
+
+The architecture should support future international expansion without introducing unnecessary complexity into the initial MVP.
+
+### 8. Keep Infrastructure Practical
+
+Use free or low-cost managed services while validating the portfolio MVP.
+
+Adopt self-hosted infrastructure when there is a real reason to do so.
+
+### 9. Human Oversight Matters
+
+AI agents should assist customers, technicians, administrators, and support staff.
+
+Human support must remain available for situations where automation is insufficient or inappropriate.
+
+---
+
+## Project Status
+
+FixLink is an actively developed project.
+
+The current focus is establishing a reliable technical foundation and implementing the core repair-services marketplace.
+
+The long-term vision is a provider-independent, internationally extensible marketplace with optional AI agents, voice-based assistance, and human support.
+
+**Find help. Fix things. Build trust.**
+
