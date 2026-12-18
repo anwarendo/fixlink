@@ -1,3 +1,5 @@
+import { sql } from 'drizzle-orm';
+
 import {
   pgEnum,
   pgTable,
@@ -6,9 +8,12 @@ import {
   text,
   boolean,
   integer,
+  doublePrecision,
   timestamp,
   uniqueIndex,
   index,
+  check,
+  AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
 // ------------------------------------------
@@ -50,6 +55,34 @@ export const serviceModeEnum = pgEnum('service_mode', [
   'CUSTOMER_LOCATION',
 ]);
 
+export const marketStatusEnum = pgEnum('market_status', [
+  'ACTIVE',
+  'PAUSED',
+  'INACTIVE',
+]);
+
+export const serviceAreaTypeEnum = pgEnum('service_area_type', [
+  'REGION',
+  'CITY',
+  'TOWN',
+  'VILLAGE',
+  'DISTRICT',
+  'NEIGHBORHOOD',
+  'OTHER',
+]);
+
+export const technicianMarketStatusEnum = pgEnum(
+  'technician_market_status',
+  [
+    'PENDING',
+    'ACTIVE',
+    'PAUSED',
+    'SUSPENDED',
+    'REJECTED',
+  ],
+);
+
+
 // ------------------------------------------
 // Users
 // ------------------------------------------
@@ -59,8 +92,7 @@ export const users = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
 
-    email: varchar('email', { length: 320 })
-      .unique(),
+    email: varchar('email', { length: 320 }).unique(),
 
     passwordHash: varchar('password_hash', {
       length: 255,
@@ -225,7 +257,211 @@ export const serviceCategories = pgTable(
 );
 
 // ------------------------------------------
-// Technician category approvals
+// Markets
+// ------------------------------------------
+
+export const markets = pgTable(
+  'markets',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+
+    // ISO 3166-1 alpha-2 country code, e.g. ET or US.
+    code: varchar('code', { length: 2 })
+      .notNull()
+      .unique(),
+
+    name: varchar('name', { length: 120 })
+      .notNull(),
+
+    // ISO 4217 currency code, e.g. ETB or USD.
+    currencyCode: varchar('currency_code', { length: 3 })
+      .notNull(),
+
+    defaultTimezone: varchar('default_timezone', {
+      length: 64,
+    }).notNull(),
+
+    defaultLocale: varchar('default_locale', {
+      length: 20,
+    }).notNull().default('en'),
+
+    status: marketStatusEnum('status')
+      .notNull()
+      .default('ACTIVE'),
+
+    createdAt: timestamp('created_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+
+    updatedAt: timestamp('updated_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('markets_status_idx').on(table.status),
+  ],
+);
+
+// ------------------------------------------
+// Service areas
+// ------------------------------------------
+
+export const serviceAreas = pgTable(
+  'service_areas',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+
+    marketId: uuid('market_id')
+      .notNull()
+      .references(() => markets.id, {
+        onDelete: 'restrict',
+      }),
+
+    parentAreaId: uuid('parent_area_id').references(
+      (): AnyPgColumn => serviceAreas.id,
+      { onDelete: 'restrict' },
+    ),
+
+    name: varchar('name', { length: 150 })
+      .notNull(),
+
+    slug: varchar('slug', { length: 180 })
+      .notNull(),
+
+    type: serviceAreaTypeEnum('type')
+      .notNull(),
+
+    // Optional external geographic identifier.
+    code: varchar('code', { length: 100 }),
+
+    isActive: boolean('is_active')
+      .notNull()
+      .default(true),
+
+    createdAt: timestamp('created_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+
+    updatedAt: timestamp('updated_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('service_areas_market_slug_unique').on(
+      table.marketId,
+      table.slug,
+    ),
+    index('service_areas_market_idx').on(table.marketId),
+    index('service_areas_parent_idx').on(table.parentAreaId),
+    index('service_areas_active_idx').on(table.isActive),
+  ],
+);
+
+// ------------------------------------------
+// Categories available in each market
+// ------------------------------------------
+
+export const marketServiceCategories = pgTable(
+  'market_service_categories',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+
+    marketId: uuid('market_id')
+      .notNull()
+      .references(() => markets.id, {
+        onDelete: 'cascade',
+      }),
+
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => serviceCategories.id, {
+        onDelete: 'restrict',
+      }),
+
+    isActive: boolean('is_active')
+      .notNull()
+      .default(true),
+
+    createdAt: timestamp('created_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('market_service_category_unique').on(
+      table.marketId,
+      table.categoryId,
+    ),
+    index('market_service_categories_category_idx').on(
+      table.categoryId,
+    ),
+  ],
+);
+
+// ------------------------------------------
+// Technician participation in markets
+// ------------------------------------------
+
+export const technicianMarkets = pgTable(
+  'technician_markets',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+
+    technicianId: uuid('technician_id')
+      .notNull()
+      .references(() => technicianProfiles.id, {
+        onDelete: 'cascade',
+      }),
+
+    marketId: uuid('market_id')
+      .notNull()
+      .references(() => markets.id, {
+        onDelete: 'restrict',
+      }),
+
+    status: technicianMarketStatusEnum('status')
+      .notNull()
+      .default('PENDING'),
+
+    isOnline: boolean('is_online')
+      .notNull()
+      .default(false),
+
+    reviewedBy: uuid('reviewed_by').references(
+      () => users.id,
+      { onDelete: 'set null' },
+    ),
+
+    reviewedAt: timestamp('reviewed_at', {
+      withTimezone: true,
+    }),
+
+    reviewNotes: text('review_notes'),
+
+    createdAt: timestamp('created_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+
+    updatedAt: timestamp('updated_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('technician_market_unique').on(
+      table.technicianId,
+      table.marketId,
+    ),
+    index('technician_markets_market_status_idx').on(
+      table.marketId,
+      table.status,
+    ),
+    index('technician_markets_technician_idx').on(
+      table.technicianId,
+    ),
+  ],
+);
+
+// ------------------------------------------
+// Technician category approvals per market
 // ------------------------------------------
 
 export const technicianServiceCategories = pgTable(
@@ -233,9 +469,9 @@ export const technicianServiceCategories = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
 
-    technicianId: uuid('technician_id')
+    technicianMarketId: uuid('technician_market_id')
       .notNull()
-      .references(() => technicianProfiles.id, {
+      .references(() => technicianMarkets.id, {
         onDelete: 'cascade',
       }),
 
@@ -269,8 +505,8 @@ export const technicianServiceCategories = pgTable(
     }).notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex('technician_category_unique').on(
-      table.technicianId,
+    uniqueIndex('technician_market_category_unique').on(
+      table.technicianMarketId,
       table.categoryId,
     ),
     index('technician_categories_approval_idx').on(
@@ -281,33 +517,155 @@ export const technicianServiceCategories = pgTable(
 );
 
 // ------------------------------------------
-// Technician service modes
+// Optional technician shop locations
 // ------------------------------------------
 
-export const technicianServiceModes = pgTable(
-  'technician_service_modes',
+export const technicianShops = pgTable(
+  'technician_shops',
   {
     id: uuid('id').defaultRandom().primaryKey(),
 
-    technicianId: uuid('technician_id')
+    technicianMarketId: uuid('technician_market_id')
       .notNull()
-      .references(() => technicianProfiles.id, {
+      .references(() => technicianMarkets.id, {
+        onDelete: 'cascade',
+      }),
+
+    serviceAreaId: uuid('service_area_id')
+      .notNull()
+      .references(() => serviceAreas.id, {
+        onDelete: 'restrict',
+      }),
+
+    name: varchar('name', { length: 150 })
+      .notNull(),
+
+    address: text('address')
+      .notNull(),
+
+    latitude: doublePrecision('latitude'),
+
+    longitude: doublePrecision('longitude'),
+
+    phone: varchar('phone', { length: 30 }),
+
+    isActive: boolean('is_active')
+      .notNull()
+      .default(true),
+
+    createdAt: timestamp('created_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+
+    updatedAt: timestamp('updated_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('technician_shops_market_idx').on(
+      table.technicianMarketId,
+    ),
+    index('technician_shops_area_idx').on(
+      table.serviceAreaId,
+    ),
+    index('technician_shops_active_idx').on(table.isActive),
+    check(
+      'technician_shops_latitude_range',
+      sql`${table.latitude} IS NULL OR (${table.latitude} >= -90 AND ${table.latitude} <= 90)`,
+    ),
+    check(
+      'technician_shops_longitude_range',
+      sql`${table.longitude} IS NULL OR (${table.longitude} >= -180 AND ${table.longitude} <= 180)`,
+    ),
+  ],
+);
+
+// ------------------------------------------
+// Technician service areas
+// ------------------------------------------
+
+export const technicianServiceAreas = pgTable(
+  'technician_service_areas',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+
+    technicianMarketId: uuid('technician_market_id')
+      .notNull()
+      .references(() => technicianMarkets.id, {
+        onDelete: 'cascade',
+      }),
+
+    serviceAreaId: uuid('service_area_id')
+      .notNull()
+      .references(() => serviceAreas.id, {
+        onDelete: 'restrict',
+      }),
+
+    isActive: boolean('is_active')
+      .notNull()
+      .default(true),
+
+    createdAt: timestamp('created_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+
+    updatedAt: timestamp('updated_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('technician_service_area_unique').on(
+      table.technicianMarketId,
+      table.serviceAreaId,
+    ),
+    index('technician_service_areas_area_idx').on(
+      table.serviceAreaId,
+      table.isActive,
+    ),
+  ],
+);
+
+// ------------------------------------------
+// Service modes offered in each area
+// ------------------------------------------
+
+export const technicianServiceAreaModes = pgTable(
+  'technician_service_area_modes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+
+    technicianServiceAreaId: uuid('technician_service_area_id')
+      .notNull()
+      .references(() => technicianServiceAreas.id, {
         onDelete: 'cascade',
       }),
 
     mode: serviceModeEnum('mode').notNull(),
 
+    isActive: boolean('is_active')
+      .notNull()
+      .default(true),
+
     createdAt: timestamp('created_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+
+    updatedAt: timestamp('updated_at', {
       withTimezone: true,
     }).notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex('technician_service_mode_unique').on(
-      table.technicianId,
+    uniqueIndex('technician_service_area_mode_unique').on(
+      table.technicianServiceAreaId,
       table.mode,
+    ),
+    index('technician_service_area_modes_active_idx').on(
+      table.mode,
+      table.isActive,
     ),
   ],
 );
+
 
 // ------------------------------------------
 // Authentication sessions
@@ -389,7 +747,6 @@ export const refreshTokens = pgTable(
     index('refresh_tokens_expiry_idx').on(table.expiresAt),
   ],
 );
-
 
 // ------------------------------------------
 // External authentication identities
