@@ -14,12 +14,12 @@ import {
 import {
   authSessions,
   users,
+  userRoles,
 } from '../../database/schema/index.js';
 
 type AccessTokenPayload = {
   sub: string;
   sid: string;
-  roles: string[];
 };
 
 export type AuthenticatedRequest = {
@@ -61,10 +61,9 @@ export class AccessTokenGuard implements CanActivate {
     }
 
     if (
+      !payload ||
       typeof payload.sub !== 'string' ||
-      typeof payload.sid !== 'string' ||
-      !Array.isArray(payload.roles) ||
-      !payload.roles.every((role) => typeof role === 'string')
+      typeof payload.sid !== 'string'
     ) {
       throw new UnauthorizedException('Invalid access token');
     }
@@ -92,10 +91,15 @@ export class AccessTokenGuard implements CanActivate {
       throw new UnauthorizedException('Session is no longer active');
     }
 
+    const currentRoles = await this.db
+      .select({ role: userRoles.role })
+      .from(userRoles)
+      .where(eq(userRoles.userId, session.userId));
+
     request.user = {
-      id: payload.sub,
-      sessionId: payload.sid,
-      roles: payload.roles,
+      id: session.userId,
+      sessionId: session.sessionId,
+      roles: currentRoles.map((item) => item.role),
     };
 
     return true;
