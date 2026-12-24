@@ -4,6 +4,7 @@ import { DatabaseModule } from '../database/database.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { AccessTokenGuard } from './guards/access-token.guard.js';
+import { AdminGuard } from './guards/admin.guard.js';
 
 const accessTokenSecret = process.env.ACCESS_TOKEN_SECRET;
 
@@ -35,7 +36,7 @@ if (
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, AccessTokenGuard],
-  exports: [AuthService, JwtModule, AccessTokenGuard],
+  providers: [AuthService, AccessTokenGuard, AdminGuard],
+  exports: [AuthService, JwtModule, AccessTokenGuard, AdminGuard],
 })
 export class AuthModule {}
