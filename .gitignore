@@ -34,3 +34,7 @@ npm-debug.log*
 # Private keys
 *.pem
 *.key
+.access-token
+apps/api/.auth-cookies
+
+/apps/api/.expired-token
