@@ -1,8 +1,9 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "FixLink",
-  description: "Find trusted repair technicians near you.",
+  title: "FixLink | Find Trusted Repair Professionals",
+  description:
+    "Connect with skilled repair professionals, compare quotes, and get your appliances and devices fixed with confidence.",
 };
 
 export default function RootLayout({ children }) {
@@ -12,4 +13,3 @@ export default function RootLayout({ children }) {
     </html>
   );
 }
-
