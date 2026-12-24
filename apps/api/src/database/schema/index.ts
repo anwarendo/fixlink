@@ -787,3 +787,96 @@ export const authIdentities = pgTable(
     index('auth_identities_user_idx').on(table.userId),
   ],
 );
+
+// ------------------------------------------
+// Repair requests
+// ------------------------------------------
+
+export const requestServicePreferenceEnum = pgEnum(
+  'request_service_preference',
+  ['SHOP', 'CUSTOMER_LOCATION', 'EITHER'],
+);
+
+export const repairRequestStatusEnum = pgEnum(
+  'repair_request_status',
+  ['OPEN', 'QUOTED', 'ACCEPTED', 'CANCELLED', 'EXPIRED'],
+);
+
+export const repairRequests = pgTable(
+  'repair_requests',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+
+    marketId: uuid('market_id')
+      .notNull()
+      .references(() => markets.id, { onDelete: 'restrict' }),
+
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => serviceCategories.id, { onDelete: 'restrict' }),
+
+    serviceAreaId: uuid('service_area_id')
+      .notNull()
+      .references(() => serviceAreas.id, { onDelete: 'restrict' }),
+
+    servicePreference: requestServicePreferenceEnum(
+      'service_preference',
+    ).notNull(),
+
+    deviceBrand: varchar('device_brand', { length: 100 }),
+
+    deviceModel: varchar('device_model', { length: 120 }),
+
+    description: text('description').notNull(),
+
+    // Private customer location: never expose in technician discovery.
+    customerAddress: text('customer_address'),
+
+    customerLatitude: doublePrecision('customer_latitude'),
+
+    customerLongitude: doublePrecision('customer_longitude'),
+
+    status: repairRequestStatusEnum('status')
+      .notNull()
+      .default('OPEN'),
+
+    createdAt: timestamp('created_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+
+    updatedAt: timestamp('updated_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('repair_requests_customer_status_idx').on(
+      table.customerId,
+      table.status,
+    ),
+    index('repair_requests_market_category_status_idx').on(
+      table.marketId,
+      table.categoryId,
+      table.status,
+    ),
+    index('repair_requests_area_status_idx').on(
+      table.serviceAreaId,
+      table.status,
+    ),
+    check(
+      'repair_requests_latitude_range_check',
+      sql`${table.customerLatitude} IS NULL OR (${table.customerLatitude} >= -90 AND ${table.customerLatitude} <= 90)`,
+    ),
+    check(
+      'repair_requests_longitude_range_check',
+      sql`${table.customerLongitude} IS NULL OR (${table.customerLongitude} >= -180 AND ${table.customerLongitude} <= 180)`,
+    ),
+    check(
+      'repair_requests_coordinates_pair_check',
+      sql`(${table.customerLatitude} IS NULL) = (${table.customerLongitude} IS NULL)`,
+    ),
+  ],
+);
