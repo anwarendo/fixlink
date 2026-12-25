@@ -8,6 +8,7 @@ import {
   and,
   desc,
   eq,
+  inArray,
   or,
   sql,
 } from 'drizzle-orm';
@@ -230,7 +231,7 @@ export class RequestsService {
       .where(
         and(
           eq(technicianProfiles.status, 'ACTIVE'),
-          eq(repairRequests.status, 'OPEN'),
+          inArray(repairRequests.status, ['OPEN', 'QUOTED']),
           or(
             eq(repairRequests.servicePreference, 'EITHER'),
             sql`${repairRequests.servicePreference}::text = ${technicianServiceAreaModes.mode}::text`,

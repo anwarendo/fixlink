@@ -880,3 +880,168 @@ export const repairRequests = pgTable(
     ),
   ],
 );
+
+
+// ------------------------------------------
+// Repair quotes and bookings
+// ------------------------------------------
+
+export const repairQuoteStatusEnum = pgEnum(
+  'repair_quote_status',
+  ['SUBMITTED', 'ACCEPTED', 'NOT_SELECTED', 'WITHDRAWN'],
+);
+
+export const partsArrangementEnum = pgEnum(
+  'parts_arrangement',
+  ['CUSTOMER_PURCHASES', 'TECHNICIAN_SUPPLIES'],
+);
+
+export const bookingStatusEnum = pgEnum(
+  'booking_status',
+  [
+    'ACCEPTED',
+    'IN_PROGRESS',
+    'AWAITING_PARTS',
+    'COMPLETED',
+    'CONFIRMED',
+    'CANCELLED',
+    'DISPUTED',
+  ],
+);
+
+export const repairQuotes = pgTable(
+  'repair_quotes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => repairRequests.id, { onDelete: 'restrict' }),
+
+    technicianId: uuid('technician_id')
+      .notNull()
+      .references(() => technicianProfiles.id, { onDelete: 'restrict' }),
+
+    priceMinor: integer('price_minor').notNull(),
+
+    currencyCode: varchar('currency_code', { length: 3 }).notNull(),
+
+    scope: text('scope').notNull(),
+
+    estimatedCompletionHours: integer('estimated_completion_hours').notNull(),
+
+    serviceMode: serviceModeEnum('service_mode').notNull(),
+
+    diagnosticRequired: boolean('diagnostic_required')
+      .notNull()
+      .default(false),
+
+    diagnosticFeeMinor: integer('diagnostic_fee_minor')
+      .notNull()
+      .default(0),
+
+    diagnosticFeeCredited: boolean('diagnostic_fee_credited')
+      .notNull()
+      .default(false),
+
+    partsArrangement: partsArrangementEnum('parts_arrangement').notNull(),
+
+    terms: text('terms').notNull(),
+
+    warranty: text('warranty'),
+
+    status: repairQuoteStatusEnum('status')
+      .notNull()
+      .default('SUBMITTED'),
+
+    createdAt: timestamp('created_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+
+    updatedAt: timestamp('updated_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('repair_quotes_request_technician_unique').on(
+      table.requestId,
+      table.technicianId,
+    ),
+    index('repair_quotes_request_status_idx').on(
+      table.requestId,
+      table.status,
+    ),
+    index('repair_quotes_technician_created_idx').on(
+      table.technicianId,
+      table.createdAt,
+    ),
+    check('repair_quotes_price_nonnegative', sql`${table.priceMinor} >= 0`),
+    check(
+      'repair_quotes_diagnostic_fee_nonnegative',
+      sql`${table.diagnosticFeeMinor} >= 0`,
+    ),
+    check(
+      'repair_quotes_estimated_hours_positive',
+      sql`${table.estimatedCompletionHours} > 0`,
+    ),
+    check(
+      'repair_quotes_diagnostic_fee_consistency',
+      sql`${table.diagnosticRequired} OR ${table.diagnosticFeeMinor} = 0`,
+    ),
+    check(
+      'repair_quotes_diagnostic_credit_consistency',
+      sql`NOT ${table.diagnosticFeeCredited} OR ${table.diagnosticRequired}`,
+    ),
+  ],
+);
+
+export const bookings = pgTable(
+  'bookings',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+
+    requestId: uuid('request_id')
+      .notNull()
+      .references(() => repairRequests.id, { onDelete: 'restrict' }),
+
+    quoteId: uuid('quote_id')
+      .notNull()
+      .references(() => repairQuotes.id, { onDelete: 'restrict' }),
+
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+
+    technicianId: uuid('technician_id')
+      .notNull()
+      .references(() => technicianProfiles.id, { onDelete: 'restrict' }),
+
+    status: bookingStatusEnum('status')
+      .notNull()
+      .default('ACCEPTED'),
+
+    acceptedAt: timestamp('accepted_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+
+    createdAt: timestamp('created_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+
+    updatedAt: timestamp('updated_at', {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('bookings_request_unique').on(table.requestId),
+    uniqueIndex('bookings_quote_unique').on(table.quoteId),
+    index('bookings_customer_status_idx').on(
+      table.customerId,
+      table.status,
+    ),
+    index('bookings_technician_status_idx').on(
+      table.technicianId,
+      table.status,
+    ),
+  ],
+);

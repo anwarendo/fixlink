@@ -38,3 +38,7 @@ npm-debug.log*
 apps/api/.auth-cookies
 
 /apps/api/.expired-token
+
+# Local test credentials
+.customer-access-token
+.login-response.json
