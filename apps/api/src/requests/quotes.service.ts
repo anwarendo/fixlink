@@ -359,6 +359,89 @@ export class QuotesService {
     });
   }
 
+  async startWork(userId: string, bookingId: string) {
+    return this.transitionBooking(
+      userId, bookingId, 'TECHNICIAN', ['ACCEPTED'], 'IN_PROGRESS',
+    );
+  }
+
+  async markAwaitingParts(userId: string, bookingId: string) {
+    return this.transitionBooking(
+      userId, bookingId, 'TECHNICIAN', ['IN_PROGRESS'], 'AWAITING_PARTS',
+    );
+  }
+
+  async resumeWork(userId: string, bookingId: string) {
+    return this.transitionBooking(
+      userId, bookingId, 'TECHNICIAN', ['AWAITING_PARTS'], 'IN_PROGRESS',
+    );
+  }
+
+  async completeWork(userId: string, bookingId: string) {
+    return this.transitionBooking(
+      userId, bookingId, 'TECHNICIAN', ['IN_PROGRESS'], 'COMPLETED',
+    );
+  }
+
+  async confirmCompletion(userId: string, bookingId: string) {
+    return this.transitionBooking(
+      userId, bookingId, 'CUSTOMER', ['COMPLETED'], 'CONFIRMED',
+    );
+  }
+
+  private async transitionBooking(
+    userId: string,
+    bookingId: string,
+    actor: 'TECHNICIAN' | 'CUSTOMER',
+    allowedStatuses: Array<(typeof bookings.$inferSelect)['status']>,
+    nextStatus: (typeof bookings.$inferSelect)['status'],
+  ) {
+    return this.db.transaction(async (tx) => {
+      const [booking] = await tx
+        .select()
+        .from(bookings)
+        .where(eq(bookings.id, bookingId))
+        .for('update');
+
+      if (!booking) {
+        throw new NotFoundException('Booking not found');
+      }
+
+      if (actor === 'CUSTOMER') {
+        if (booking.customerId !== userId) {
+          throw new NotFoundException('Booking not found');
+        }
+      } else {
+        const [technician] = await tx
+          .select({ userId: technicianProfiles.userId })
+          .from(technicianProfiles)
+          .where(eq(technicianProfiles.id, booking.technicianId))
+          .limit(1);
+
+        if (!technician || technician.userId !== userId) {
+          throw new NotFoundException('Booking not found');
+        }
+      }
+
+      if (!allowedStatuses.includes(booking.status)) {
+        throw new ConflictException(
+          `Cannot change booking from ${booking.status} to ${nextStatus}`,
+        );
+      }
+
+      const [updated] = await tx
+        .update(bookings)
+        .set({
+          status: nextStatus,
+          updatedAt: new Date(),
+        })
+        .where(eq(bookings.id, bookingId))
+        .returning();
+
+      return updated;
+    });
+  }
+
   async bookingDetails(userId: string, bookingId: string) {
     const [result] = await this.db
       .select({

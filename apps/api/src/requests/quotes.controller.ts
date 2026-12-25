@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Req,
   UseGuards,
@@ -54,6 +55,46 @@ export class QuotesController {
     @Param('quoteId', ParseUUIDPipe) quoteId: string,
   ) {
     return this.quotesService.accept(request.user!.id, quoteId);
+  }
+
+  @Patch('bookings/:bookingId/start')
+  startWork(
+    @Req() request: AuthenticatedRequest,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+  ) {
+    return this.quotesService.startWork(request.user!.id, bookingId);
+  }
+
+  @Patch('bookings/:bookingId/awaiting-parts')
+  markAwaitingParts(
+    @Req() request: AuthenticatedRequest,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+  ) {
+    return this.quotesService.markAwaitingParts(request.user!.id, bookingId);
+  }
+
+  @Patch('bookings/:bookingId/resume')
+  resumeWork(
+    @Req() request: AuthenticatedRequest,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+  ) {
+    return this.quotesService.resumeWork(request.user!.id, bookingId);
+  }
+
+  @Patch('bookings/:bookingId/complete')
+  completeWork(
+    @Req() request: AuthenticatedRequest,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+  ) {
+    return this.quotesService.completeWork(request.user!.id, bookingId);
+  }
+
+  @Patch('bookings/:bookingId/confirm')
+  confirmCompletion(
+    @Req() request: AuthenticatedRequest,
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+  ) {
+    return this.quotesService.confirmCompletion(request.user!.id, bookingId);
   }
 
   @Get('bookings/:bookingId')
