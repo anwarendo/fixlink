@@ -2,11 +2,15 @@
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { LanguageSwitcher } from '../../components/language-switcher';
+import { useI18n } from '../../components/i18n-provider';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t } = useI18n();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -46,14 +50,18 @@ export default function LoginPage() {
 
   return (
     <main className="auth-page">
-      <a className="auth-brand" href="/">FixLink<span>.</span></a>
+      <div className="auth-topbar">
+        <a className="auth-brand" href="/">FixLink<span>.</span></a>
+        <LanguageSwitcher />
+      </div>
+
       <section className="auth-card">
-        <p className="eyebrow">WELCOME BACK</p>
-        <h1>Good to see you.</h1>
-        <p className="auth-intro">Sign in to request a repair and manage your bookings.</p>
+        <p className="eyebrow">{t('welcomeBack')}</p>
+        <h1>{t('signInTitle')}</h1>
+        <p className="auth-intro">{t('signInIntro')}</p>
 
         <form onSubmit={submit} className="app-form">
-          <label htmlFor="email">Email address</label>
+          <label htmlFor="email">{t('email')}</label>
           <input
             id="email"
             type="email"
@@ -64,7 +72,7 @@ export default function LoginPage() {
             placeholder="you@example.com"
           />
 
-          <label htmlFor="password">Password</label>
+          <label htmlFor="password">{t('password')}</label>
           <input
             id="password"
             type="password"
@@ -78,10 +86,11 @@ export default function LoginPage() {
           {error && <p className="form-error" role="alert">{error}</p>}
 
           <button className="primary-button" disabled={loading}>
-            {loading ? 'Signing in…' : 'Sign in'}
+            {loading ? t('signingIn') : t('signIn')}
           </button>
         </form>
-        <a className="back-link" href="/">← Back to FixLink</a>
+
+        <a className="back-link" href="/">{t('backToFixLink')}</a>
       </section>
     </main>
   );

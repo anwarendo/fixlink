@@ -994,3 +994,99 @@ a {
     padding: 18px 20px;
   }
 }
+
+/* Shared language selector */
+.language-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: inherit;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.language-switcher select {
+  min-height: 38px;
+  max-width: 120px;
+  padding: 6px 28px 6px 10px;
+  border: 1px solid rgba(30, 45, 38, 0.2);
+  border-radius: 9px;
+  background: #fff;
+  color: #20372d;
+  font: inherit;
+}
+
+.auth-topbar {
+  width: min(100% - 32px, 560px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.auth-topbar .auth-brand {
+  margin: 0;
+}
+
+.request-header {
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .language-switcher {
+    gap: 5px;
+    font-size: 0.75rem;
+  }
+
+  .language-switcher select {
+    max-width: 105px;
+    min-height: 42px;
+  }
+
+  .nav-actions {
+    gap: 9px;
+  }
+}
+
+/* Only show startup screen when a saved Amharic preference is loading */
+html[data-locale="am"]:not([data-locale-ready="true"]) body > * {
+  visibility: hidden;
+}
+
+html[data-locale="am"]:not([data-locale-ready="true"]) body::before {
+  content: "FixLink";
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 48px;
+  box-sizing: border-box;
+  background: #f7f8f2;
+  color: #20372d;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+}
+
+html[data-locale="am"]:not([data-locale-ready="true"]) body::after {
+  content: "";
+  position: fixed;
+  z-index: 100000;
+  top: calc(50% + 28px);
+  left: calc(50% - 13px);
+  width: 26px;
+  height: 26px;
+  border: 3px solid #dce5d9;
+  border-top-color: #477b4c;
+  border-radius: 50%;
+  animation: fixlink-startup-spin 0.8s linear infinite;
+}
+
+@keyframes fixlink-startup-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

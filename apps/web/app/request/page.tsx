@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { LanguageSwitcher } from '../../components/language-switcher';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
@@ -130,6 +131,7 @@ export default function RequestPage() {
     <main className="request-page">
       <header className="request-header">
         <a className="auth-brand" href="/">FixLink<span>.</span></a>
+        <LanguageSwitcher />
         <button
           className="text-button"
           onClick={() => {
