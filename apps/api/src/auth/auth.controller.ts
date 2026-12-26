@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Post,
@@ -81,8 +82,15 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
+  async register(
+    @Body() dto: RegisterDto,
+    @Res({ passthrough: true }) response: CookieResponse,
+  ) {
+    const result = await this.authService.register(dto);
+    setRefreshCookie(response, result.refreshToken);
+
+    const { refreshToken, ...publicResult } = result;
+    return publicResult;
   }
 
   @Post('login')
@@ -111,6 +119,15 @@ export class AuthController {
 
     const { refreshToken, ...publicResult } = result;
     return publicResult;
+  }
+
+  @Get('me')
+  @UseGuards(AccessTokenGuard)
+  me(@Req() request: AuthenticatedRequest) {
+    return {
+      id: request.user!.id,
+      roles: request.user!.roles,
+    };
   }
 
   @Post('logout')

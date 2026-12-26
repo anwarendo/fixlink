@@ -1,10 +1,134 @@
 'use client';
 
+import { useEffect, useState } from "react";
 import { LanguageSwitcher } from "../components/language-switcher";
 import { useI18n } from "../components/i18n-provider";
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
+
+type AuthUser = { roles: string[] };
+
+async function refreshAccessToken(): Promise<string | null> {
+  const response = await fetch(`${API_URL}/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!response.ok) return null;
+  const data = await response.json();
+  if (!data.accessToken) return null;
+  sessionStorage.setItem("fixlink_access_token", data.accessToken);
+  return data.accessToken;
+}
+
 export default function Home() {
   const { t } = useI18n();
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [authError, setAuthError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadUser() {
+      try {
+        let token = sessionStorage.getItem("fixlink_access_token");
+        if (!token) token = await refreshAccessToken();
+
+        if (!token) {
+          sessionStorage.removeItem("fixlink_access_token");
+          if (active) setAuthUser(null);
+          return;
+        }
+
+        let response = await fetch(`${API_URL}/auth/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+          credentials: "include",
+        });
+
+        if (response.status === 401) {
+          token = await refreshAccessToken();
+          if (token) {
+            response = await fetch(`${API_URL}/auth/me`, {
+              headers: { Authorization: `Bearer ${token}` },
+              credentials: "include",
+            });
+          }
+        }
+
+        if (!response.ok) {
+          if (response.status === 401) {
+            sessionStorage.removeItem("fixlink_access_token");
+          }
+          if (active) setAuthUser(null);
+          return;
+        }
+
+        const data = await response.json();
+        if (active) setAuthUser({ roles: data.roles ?? [] });
+      } catch {
+        // Keep any existing token; a temporary network error should not log the user out.
+        if (active) setAuthUser(null);
+      }
+    }
+
+    loadUser();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleLogout() {
+    setIsLoggingOut(true);
+    setAuthError("");
+
+    try {
+      let token = sessionStorage.getItem("fixlink_access_token");
+      if (!token) token = await refreshAccessToken();
+
+      if (!token) {
+        sessionStorage.removeItem("fixlink_access_token");
+        setAuthUser(null);
+        return;
+      }
+
+      let response = await fetch(`${API_URL}/auth/logout`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        credentials: "include",
+      });
+
+      if (response.status === 401) {
+        token = await refreshAccessToken();
+        if (token) {
+          response = await fetch(`${API_URL}/auth/logout`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
+            credentials: "include",
+          });
+        }
+      }
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          sessionStorage.removeItem("fixlink_access_token");
+          setAuthUser(null);
+          return;
+        }
+        throw new Error("Logout failed. Please try again.");
+      }
+
+      sessionStorage.removeItem("fixlink_access_token");
+      setAuthUser(null);
+    } catch (error) {
+      setAuthError(
+        error instanceof Error ? error.message : "Logout failed. Please try again."
+      );
+    } finally {
+      setIsLoggingOut(false);
+    }
+  }
+
+  const repairHref = authUser ? "/request" : "/login";
 
   const categories = [
     { icon: "❄️", name: t("refrigeratorCategory"), detail: t("refrigeratorDetail") },
@@ -38,13 +162,80 @@ export default function Home() {
 
           <div className="nav-actions">
             <LanguageSwitcher />
-            <a className="login-link" href="/login">{t("login")}</a>
-            <a className="button button-small button-dark" href="/request">
-              {t("getStarted")} <span aria-hidden="true">↗</span>
-            </a>
+            {authUser ? (
+              <>
+                <a className="login-link" href="/dashboard">{t("customerDashboard")}</a>
+                <a className="button button-small button-dark" href="/dashboard">
+                  {t("getStarted")} <span aria-hidden="true">↗</span>
+                </a>
+                <details style={{ position: "relative" }}>
+                  <summary
+                    aria-label="Account options"
+                    title="Account options"
+                    style={{
+                      listStyle: "none",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      width: "36px",
+                      height: "36px",
+                      borderRadius: "50%",
+                      border: "1px solid currentColor",
+                      fontSize: "18px",
+                    }}
+                  >
+                    <span aria-hidden="true">👤</span>
+                  </summary>
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "calc(100% + 8px)",
+                      right: 0,
+                      zIndex: 20,
+                      minWidth: "140px",
+                      padding: "8px",
+                      background: "white",
+                      border: "1px solid #e5e7eb",
+                      borderRadius: "10px",
+                      boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      disabled={isLoggingOut}
+                      style={{
+                        width: "100%",
+                        padding: "10px 12px",
+                        border: 0,
+                        borderRadius: "6px",
+                        background: "transparent",
+                        color: "#b42318",
+                        textAlign: "left",
+                        cursor: isLoggingOut ? "wait" : "pointer",
+                      }}
+                    >
+                      {isLoggingOut ? "Signing out..." : t("signOut")}
+                    </button>
+                  </div>
+                </details>
+              </>
+            ) : (
+              <>
+                <a className="login-link" href="/login">{t("login")}</a>
+                <a className="button button-small button-dark" href="/register">
+                  {t("getStarted")} <span aria-hidden="true">↗</span>
+                </a>
+              </>
+            )}
           </div>
         </div>
       </header>
+
+      {authError && (
+        <p role="alert" className="container">{authError}</p>
+      )}
 
       <section className="hero">
         <div className="container hero-grid">
@@ -63,7 +254,7 @@ export default function Home() {
             <p className="hero-description">{t("heroDescription")}</p>
 
             <div className="hero-actions">
-              <a className="button button-primary" href="/request">
+              <a className="button button-primary" href={repairHref}>
                 {t("requestRepair")} <span aria-hidden="true">→</span>
               </a>
               <a className="text-link" href="#how-it-works">
@@ -118,14 +309,14 @@ export default function Home() {
               <h2>{t("onePlaceEssentials")}</h2>
               <p>{t("findRightProfessional")}</p>
             </div>
-            <a className="text-link section-link" href="/request">
+            <a className="text-link section-link" href={repairHref}>
               {t("exploreRepairs")} <span aria-hidden="true">→</span>
             </a>
           </div>
 
           <div className="category-grid">
             {categories.map((category) => (
-              <a className="category-card" href="/request" key={category.name}>
+              <a className="category-card" href={repairHref} key={category.name}>
                 <span className="category-icon">{category.icon}</span>
                 <span className="category-name">{category.name}</span>
                 <span className="category-detail">{category.detail}</span>

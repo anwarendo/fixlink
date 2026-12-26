@@ -43,8 +43,15 @@ export class AuthService {
       parallelism: 1,
     });
 
+    const now = new Date();
+    const sessionExpiresAt = new Date(
+      now.getTime() + SESSION_DURATION_MS,
+    );
+    const refreshToken = randomBytes(32).toString('base64url');
+    const tokenHash = hashRefreshToken(refreshToken);
+
     try {
-      return await this.db.transaction(async (tx) => {
+      const result = await this.db.transaction(async (tx) => {
         const [user] = await tx
           .insert(users)
           .values({
@@ -69,8 +76,45 @@ export class AuthService {
           role: 'CUSTOMER',
         });
 
-        return { ...user, roles: ['CUSTOMER'] };
+        const [session] = await tx
+          .insert(authSessions)
+          .values({
+            userId: user.id,
+            expiresAt: sessionExpiresAt,
+            lastUsedAt: now,
+          })
+          .returning({ id: authSessions.id });
+
+        await tx.insert(refreshTokens).values({
+          userId: user.id,
+          sessionId: session.id,
+          tokenHash,
+          expiresAt: sessionExpiresAt,
+        });
+
+        return { user, session };
       });
+
+      const accessToken = await this.jwtService.signAsync({
+        sub: result.user.id,
+        sid: result.session.id,
+        roles: ['CUSTOMER'],
+      });
+
+      return {
+        accessToken,
+        refreshToken,
+        tokenType: 'Bearer',
+        expiresIn: ACCESS_TOKEN_SECONDS,
+        user: {
+          id: result.user.id,
+          email: result.user.email,
+          firstName: result.user.firstName,
+          lastName: result.user.lastName,
+          phone: result.user.phone,
+          roles: ['CUSTOMER'],
+        },
+      };
     } catch (error) {
       const dbError =
         typeof error === 'object' && error !== null && 'cause' in error
