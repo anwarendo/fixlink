@@ -589,9 +589,36 @@ a {
     font-size: 22px;
   }
 
-  .desktop-nav,
-  .login-link {
+  .desktop-nav {
     display: none;
+  }
+
+  .nav-actions {
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .login-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    min-width: 48px;
+    padding-inline: 9px;
+    border: 1px solid #dce4de;
+    border-radius: 8px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .nav-actions .button-small {
+    padding-inline: 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .nav-actions .button {
+    gap: 6px;
   }
 
   .hero-grid {
@@ -1007,8 +1034,10 @@ a {
 
 .language-switcher select {
   min-height: 38px;
-  max-width: 120px;
-  padding: 6px 28px 6px 10px;
+  width: 58px;
+  min-width: 58px;
+  max-width: 58px;
+  padding: 6px 16px 6px 6px;
   border: 1px solid rgba(30, 45, 38, 0.2);
   border-radius: 9px;
   background: #fff;
@@ -1040,8 +1069,12 @@ a {
   }
 
   .language-switcher select {
-    max-width: 105px;
-    min-height: 42px;
+    width: 58px;
+    min-width: 58px;
+    max-width: 58px;
+    min-height: 38px;
+    padding-inline: 4px 16px;
+    font-size: 11px;
   }
 
   .nav-actions {

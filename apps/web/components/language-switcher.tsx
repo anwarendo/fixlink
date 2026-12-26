@@ -12,8 +12,8 @@ export function LanguageSwitcher() {
         value={locale}
         onChange={(event) => setLocale(event.target.value as 'en' | 'am')}
       >
-        <option value="en">English</option>
-        <option value="am">አማርኛ</option>
+        <option value="en">EN</option>
+        <option value="am">አማ</option>
       </select>
     </div>
   );

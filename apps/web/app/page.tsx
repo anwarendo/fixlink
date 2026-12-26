@@ -164,9 +164,8 @@ export default function Home() {
             <LanguageSwitcher />
             {authUser ? (
               <>
-                <a className="login-link" href="/dashboard">{t("customerDashboard")}</a>
                 <a className="button button-small button-dark" href="/dashboard">
-                  {t("getStarted")} <span aria-hidden="true">↗</span>
+                  Dashboard <span aria-hidden="true">↗</span>
                 </a>
                 <details style={{ position: "relative" }}>
                   <summary
