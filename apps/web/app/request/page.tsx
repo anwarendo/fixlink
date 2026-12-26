@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { LanguageSwitcher } from '../../components/language-switcher';
+import { useI18n } from '../../components/i18n-provider';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
@@ -10,8 +11,8 @@ const MARKET_ID = '94612bbd-92f0-456c-9bdf-0a1291e76947';
 const ADDIS_AREA_ID = '486a8453-f859-40f7-bf41-11b840345359';
 
 const CATEGORIES = [
-  { id: '4754c3ef-6f63-4ded-8643-7421df80d097', name: 'Refrigerator Repair' },
-  { id: 'a35a353f-ef3b-4e40-bf1b-3a7bb7ac6e25', name: 'Washing Machine Repair' },
+  { id: '4754c3ef-6f63-4ded-8643-7421df80d097', nameKey: 'refrigerator' as const },
+  { id: 'a35a353f-ef3b-4e40-bf1b-3a7bb7ac6e25', nameKey: 'washingMachine' as const },
 ];
 
 type CreatedRequest = {
@@ -21,6 +22,15 @@ type CreatedRequest = {
 
 export default function RequestPage() {
   const router = useRouter();
+  const { t } = useI18n();
+
+  const requestStatusKeys = {
+    OPEN: 'statusOpen',
+    QUOTED: 'statusQuoted',
+    ACCEPTED: 'statusAccepted',
+    CANCELLED: 'statusCancelled',
+    EXPIRED: 'statusExpired',
+  } as const;
   const [token, setToken] = useState('');
   const [authChecking, setAuthChecking] = useState(true);
   const [categoryId, setCategoryId] = useState(CATEGORIES[0].id);
@@ -95,15 +105,45 @@ export default function RequestPage() {
     };
 
     try {
-      const response = await fetch(`${API}/requests`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        credentials: 'include',
-        body: JSON.stringify(payload),
-      });
+      const sendRequest = (accessToken: string) =>
+        fetch(`${API}/requests`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          credentials: 'include',
+          body: JSON.stringify(payload),
+        });
+
+      let response = await sendRequest(token);
+
+      if (response.status === 401) {
+        const refreshResponse = await fetch(`${API}/auth/refresh`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+
+        if (!refreshResponse.ok) {
+          sessionStorage.removeItem('fixlink_access_token');
+          router.replace('/login');
+          throw new Error('Your session expired. Please sign in again.');
+        }
+
+        const refreshData = await refreshResponse.json();
+        const refreshedToken = refreshData.accessToken || '';
+
+        if (!refreshedToken) {
+          sessionStorage.removeItem('fixlink_access_token');
+          router.replace('/login');
+          throw new Error('Your session expired. Please sign in again.');
+        }
+
+        sessionStorage.setItem('fixlink_access_token', refreshedToken);
+        setToken(refreshedToken);
+
+        response = await sendRequest(refreshedToken);
+      }
 
       const data = await response.json();
 
@@ -124,7 +164,7 @@ export default function RequestPage() {
   }
 
   if (authChecking) {
-    return <main className="request-page"><p>Checking your session…</p></main>;
+    return <main className="request-page"><p>{t('checkingSession')}</p></main>;
   }
 
   return (
@@ -139,68 +179,74 @@ export default function RequestPage() {
             router.replace('/login');
           }}
         >
-          Sign out
+          {t('signOut')}
         </button>
       </header>
 
       <section className="request-container">
-        <p className="eyebrow">REPAIR REQUEST</p>
-        <h1>What needs fixing?</h1>
+        <p className="eyebrow">{t('repairRequest')}</p>
+        <h1>{t('whatNeedsFixing')}</h1>
         <p className="auth-intro">
-          Tell us about the problem. Eligible repair professionals can then review your request.
+          {t('requestIntro')}
         </p>
 
         {created ? (
           <div className="success-panel">
             <div className="success-mark">✓</div>
-            <h2>Request submitted</h2>
-            <p>Your repair request is now open for eligible technicians.</p>
+            <h2>{t('requestSubmitted')}</h2>
+            <p>{t('requestOpen')}</p>
             <div className="request-reference">
-              <span>Request reference</span>
+              <span>{t('requestReference')}</span>
               <strong>{created.id}</strong>
             </div>
-            <p className="status-label">Status: {created.status}</p>
+            <p className="status-label">
+              {t('status')}: {
+                created.status in requestStatusKeys
+                  ? t(requestStatusKeys[created.status as keyof typeof requestStatusKeys])
+                  : created.status
+              }
+            </p>
             <button className="primary-button" onClick={() => router.push('/')}>
-              Back to home
+              {t('backHome')}
             </button>
           </div>
         ) : (
           <form onSubmit={submit} className="app-form request-form">
-            <label htmlFor="category">What do you need repaired?</label>
+            <label htmlFor="category">{t('category')}</label>
             <select
               id="category"
               value={categoryId}
               onChange={(event) => setCategoryId(event.target.value)}
             >
               {CATEGORIES.map((category) => (
-                <option key={category.id} value={category.id}>{category.name}</option>
+                <option key={category.id} value={category.id}>{t(category.nameKey)}</option>
               ))}
             </select>
 
             <div className="form-row">
               <div>
-                <label htmlFor="brand">Device brand <span>(optional)</span></label>
+                <label htmlFor="brand">{t('brand')} <span>({t('optional')})</span></label>
                 <input
                   id="brand"
                   value={deviceBrand}
                   onChange={(event) => setDeviceBrand(event.target.value)}
                   maxLength={100}
-                  placeholder="e.g. Samsung"
+                  placeholder={t('brandPlaceholder')}
                 />
               </div>
               <div>
-                <label htmlFor="model">Model <span>(optional)</span></label>
+                <label htmlFor="model">{t('model')} <span>({t('optional')})</span></label>
                 <input
                   id="model"
                   value={deviceModel}
                   onChange={(event) => setDeviceModel(event.target.value)}
                   maxLength={120}
-                  placeholder="e.g. Family Hub"
+                  placeholder={t('modelPlaceholder')}
                 />
               </div>
             </div>
 
-            <label htmlFor="description">Describe the problem</label>
+            <label htmlFor="description">{t('describeProblem')}</label>
             <textarea
               id="description"
               required
@@ -209,23 +255,23 @@ export default function RequestPage() {
               rows={5}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="What happened? When did you notice the problem?"
+              placeholder={t('problemPlaceholder')}
             />
 
-            <label htmlFor="service-mode">Where would you like the repair?</label>
+            <label htmlFor="service-mode">{t('serviceLocation')}</label>
             <select
               id="service-mode"
               value={servicePreference}
               onChange={(event) => setServicePreference(event.target.value)}
             >
-              <option value="CUSTOMER_LOCATION">At my location</option>
-              <option value="SHOP">At the technician's shop</option>
-              <option value="EITHER">Either option works</option>
+              <option value="CUSTOMER_LOCATION">{t('atMyLocation')}</option>
+              <option value="SHOP">{t('atTechnicianShop')}</option>
+              <option value="EITHER">{t('eitherOption')}</option>
             </select>
 
             {servicePreference === 'CUSTOMER_LOCATION' && (
               <>
-                <label htmlFor="address">Your service address</label>
+                <label htmlFor="address">{t('address')}</label>
                 <textarea
                   id="address"
                   required
@@ -233,20 +279,20 @@ export default function RequestPage() {
                   maxLength={1000}
                   value={customerAddress}
                   onChange={(event) => setCustomerAddress(event.target.value)}
-                  placeholder="Your area, street, building or useful directions"
+                  placeholder={t('addressPlaceholder')}
                 />
                 <p className="field-note">
-                  Your precise address is stored with your request and is not shown in technician discovery.
+                  {t('addressPrivacy')}
                 </p>
               </>
             )}
 
-            <p className="field-note">Service area: Addis Ababa, Ethiopia.</p>
+            <p className="field-note">{t('serviceArea')}</p>
 
             {error && <p className="form-error" role="alert">{error}</p>}
 
             <button className="primary-button" disabled={loading}>
-              {loading ? 'Submitting request…' : 'Submit repair request'}
+              {loading ? t('submittingRequest') : t('submitRequest')}
             </button>
           </form>
         )}
