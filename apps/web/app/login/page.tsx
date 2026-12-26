@@ -40,7 +40,7 @@ export default function LoginPage() {
       }
 
       sessionStorage.setItem('fixlink_access_token', data.accessToken);
-      router.push('/request');
+      router.push('/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to connect to FixLink.');
     } finally {

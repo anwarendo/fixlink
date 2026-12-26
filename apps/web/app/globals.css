@@ -1090,3 +1090,280 @@ html[data-locale="am"]:not([data-locale-ready="true"]) body::after {
     transform: rotate(360deg);
   }
 }
+
+/* Customer dashboard */
+.dashboard-container {
+  max-width: 1040px;
+}
+
+.dashboard-heading,
+.dashboard-section-heading,
+.dashboard-card-toggle,
+.dashboard-quote-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.dashboard-heading {
+  margin-bottom: 34px;
+}
+
+.dashboard-heading h1 {
+  margin: 8px 0;
+}
+
+.dashboard-new-request {
+  flex-shrink: 0;
+}
+
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 28px 0 48px;
+}
+
+.dashboard-stat {
+  padding: 22px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.dashboard-stat span {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.dashboard-stat strong {
+  display: block;
+  margin-top: 8px;
+  color: var(--ink);
+  font-size: 30px;
+}
+
+.dashboard-section {
+  margin: 0 0 48px;
+}
+
+.dashboard-section-heading {
+  margin-bottom: 18px;
+}
+
+.dashboard-section-heading h2 {
+  margin: 5px 0 0;
+}
+
+.dashboard-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 99px;
+  background: var(--mint);
+  color: var(--green-dark);
+  font-weight: 700;
+}
+
+.dashboard-list {
+  display: grid;
+  gap: 14px;
+}
+
+.dashboard-card,
+.dashboard-empty {
+  padding: 22px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.dashboard-card-toggle {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dashboard-card-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.dashboard-card-main h3 {
+  margin: 6px 0;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.dashboard-card-main p {
+  margin: 5px 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.dashboard-category,
+.dashboard-date {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.dashboard-card-side {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 99px;
+  background: var(--mint);
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status-cancelled,
+.status-expired,
+.status-not_selected,
+.status-withdrawn,
+.status-disputed {
+  background: #f3eeee;
+  color: #805050;
+}
+
+.status-in_progress,
+.status-awaiting_parts,
+.status-completed {
+  background: #edf1f8;
+  color: #425c80;
+}
+
+.dashboard-expand {
+  color: var(--green);
+  font-size: 25px;
+  line-height: 1;
+}
+
+.dashboard-quotes {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.dashboard-quotes h4 {
+  margin: 0 0 14px;
+}
+
+.dashboard-quote {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.dashboard-quote:first-of-type {
+  border-top: 0;
+}
+
+.dashboard-quote p {
+  margin: 8px 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.dashboard-price {
+  color: var(--green-dark) !important;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.dashboard-quote-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.dashboard-accept {
+  margin-top: 10px;
+}
+
+.dashboard-empty {
+  text-align: center;
+  padding: 34px 22px;
+}
+
+.dashboard-empty h3 {
+  margin: 0 0 8px;
+}
+
+.dashboard-empty p {
+  color: var(--muted);
+}
+
+.dashboard-technician {
+  margin-top: 14px !important;
+}
+
+.dashboard-error {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+@media (max-width: 760px) {
+  .dashboard-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .dashboard-new-request {
+    width: 100%;
+  }
+
+  .dashboard-stats {
+    gap: 9px;
+  }
+
+  .dashboard-stat {
+    padding: 14px 11px;
+  }
+
+  .dashboard-stat span {
+    font-size: 12px;
+  }
+
+  .dashboard-stat strong {
+    font-size: 24px;
+  }
+
+  .dashboard-card {
+    padding: 16px;
+  }
+
+  .dashboard-card-toggle,
+  .dashboard-card-side {
+    gap: 9px;
+  }
+
+  .dashboard-card-side {
+    align-items: flex-end;
+    flex-direction: column;
+  }
+
+  .dashboard-card-main h3 {
+    font-size: 16px;
+  }
+}

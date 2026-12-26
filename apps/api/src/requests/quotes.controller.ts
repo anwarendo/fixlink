@@ -97,6 +97,11 @@ export class QuotesController {
     return this.quotesService.confirmCompletion(request.user!.id, bookingId);
   }
 
+  @Get('bookings/mine')
+  mineForCustomer(@Req() request: AuthenticatedRequest) {
+    return this.quotesService.mineBookings(request.user!.id);
+  }
+
   @Get('bookings/:bookingId')
   bookingDetails(
     @Req() request: AuthenticatedRequest,

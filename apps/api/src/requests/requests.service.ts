@@ -117,8 +117,23 @@ export class RequestsService {
 
   async mine(userId: string) {
     return this.db
-      .select()
+      .select({
+        id: repairRequests.id,
+        categoryId: repairRequests.categoryId,
+        categoryName: serviceCategories.name,
+        servicePreference: repairRequests.servicePreference,
+        deviceBrand: repairRequests.deviceBrand,
+        deviceModel: repairRequests.deviceModel,
+        description: repairRequests.description,
+        status: repairRequests.status,
+        createdAt: repairRequests.createdAt,
+        updatedAt: repairRequests.updatedAt,
+      })
       .from(repairRequests)
+      .innerJoin(
+        serviceCategories,
+        eq(repairRequests.categoryId, serviceCategories.id),
+      )
       .where(eq(repairRequests.customerId, userId))
       .orderBy(desc(repairRequests.createdAt))
       .limit(100);

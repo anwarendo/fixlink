@@ -30,6 +30,7 @@ import {
   technicianServiceAreaModes,
   technicianServiceAreas,
   technicianServiceCategories,
+  users,
 } from '../database/schema/index.js';
 import type { CreateRepairQuoteDto } from './dto/create-repair-quote.dto.js';
 
@@ -240,7 +241,6 @@ export class QuotesService {
     return this.db
       .select({
         id: repairQuotes.id,
-        technicianId: repairQuotes.technicianId,
         priceMinor: repairQuotes.priceMinor,
         currencyCode: repairQuotes.currencyCode,
         scope: repairQuotes.scope,
@@ -254,8 +254,18 @@ export class QuotesService {
         warranty: repairQuotes.warranty,
         status: repairQuotes.status,
         createdAt: repairQuotes.createdAt,
+        technician: {
+          businessName: technicianProfiles.businessName,
+          firstName: users.firstName,
+          lastName: users.lastName,
+        },
       })
       .from(repairQuotes)
+      .innerJoin(
+        technicianProfiles,
+        eq(technicianProfiles.id, repairQuotes.technicianId),
+      )
+      .innerJoin(users, eq(users.id, technicianProfiles.userId))
       .where(eq(repairQuotes.requestId, requestId))
       .orderBy(desc(repairQuotes.createdAt));
   }
@@ -440,6 +450,70 @@ export class QuotesService {
 
       return updated;
     });
+  }
+
+  async mineBookings(userId: string) {
+    return this.db
+      .select({
+        booking: {
+          id: bookings.id,
+          status: bookings.status,
+          acceptedAt: bookings.acceptedAt,
+          createdAt: bookings.createdAt,
+          updatedAt: bookings.updatedAt,
+        },
+        request: {
+          id: repairRequests.id,
+          description: repairRequests.description,
+          deviceBrand: repairRequests.deviceBrand,
+          deviceModel: repairRequests.deviceModel,
+          servicePreference: repairRequests.servicePreference,
+          status: repairRequests.status,
+          createdAt: repairRequests.createdAt,
+        },
+        quote: {
+          id: repairQuotes.id,
+          priceMinor: repairQuotes.priceMinor,
+          currencyCode: repairQuotes.currencyCode,
+          scope: repairQuotes.scope,
+          estimatedCompletionHours: repairQuotes.estimatedCompletionHours,
+          serviceMode: repairQuotes.serviceMode,
+          diagnosticRequired: repairQuotes.diagnosticRequired,
+          diagnosticFeeMinor: repairQuotes.diagnosticFeeMinor,
+          diagnosticFeeCredited: repairQuotes.diagnosticFeeCredited,
+          partsArrangement: repairQuotes.partsArrangement,
+          terms: repairQuotes.terms,
+          warranty: repairQuotes.warranty,
+        },
+        technician: {
+          businessName: technicianProfiles.businessName,
+          firstName: users.firstName,
+          lastName: users.lastName,
+        },
+        category: {
+          name: serviceCategories.name,
+        },
+      })
+      .from(bookings)
+      .innerJoin(
+        repairRequests,
+        eq(repairRequests.id, bookings.requestId),
+      )
+      .innerJoin(
+        repairQuotes,
+        eq(repairQuotes.id, bookings.quoteId),
+      )
+      .innerJoin(
+        technicianProfiles,
+        eq(technicianProfiles.id, bookings.technicianId),
+      )
+      .innerJoin(users, eq(users.id, technicianProfiles.userId))
+      .leftJoin(
+        serviceCategories,
+        eq(serviceCategories.id, repairRequests.categoryId),
+      )
+      .where(eq(bookings.customerId, userId))
+      .orderBy(desc(bookings.acceptedAt), desc(bookings.createdAt));
   }
 
   async bookingDetails(userId: string, bookingId: string) {
