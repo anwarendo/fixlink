@@ -100,6 +100,7 @@ export default function DashboardPage() {
   const [expandedRequest, setExpandedRequest] = useState('');
   const [loadingQuotes, setLoadingQuotes] = useState('');
   const [acceptingQuote, setAcceptingQuote] = useState('');
+  const [confirmingBooking, setConfirmingBooking] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -267,6 +268,27 @@ export default function DashboardPage() {
       setError(err instanceof Error ? err.message : t('somethingWentWrong'));
     } finally {
       setAcceptingQuote('');
+    }
+  }
+
+  async function confirmBooking(bookingId: string) {
+    setConfirmingBooking(bookingId);
+    setError('');
+
+    try {
+      await apiRequest(
+        `/bookings/${bookingId}/confirm`,
+        token,
+        { method: 'PATCH' },
+      );
+
+      await loadDashboard(
+        sessionStorage.getItem('fixlink_access_token') || token,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('somethingWentWrong'));
+    } finally {
+      setConfirmingBooking('');
     }
   }
 
@@ -540,6 +562,17 @@ export default function DashboardPage() {
                     <span className={`status-pill status-${item.booking.status.toLowerCase()}`}>
                       {statusLabel(item.booking.status)}
                     </span>
+                    {item.booking.status === 'COMPLETED' && (
+                      <button
+                        className="primary-button dashboard-accept"
+                        disabled={Boolean(confirmingBooking)}
+                        onClick={() => confirmBooking(item.booking.id)}
+                      >
+                        {confirmingBooking === item.booking.id
+                          ? t('confirmingRepair')
+                          : t('confirmRepair')}
+                      </button>
+                    )}
                   </div>
                 </article>
               ))}
