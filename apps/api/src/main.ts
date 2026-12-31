@@ -3,7 +3,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { loadEnvFile } from 'node:process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AppModule } from './app.module.js';
+
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 loadEnvFile(resolve(currentDir, '..', '.env'));
@@ -13,6 +13,7 @@ if (!process.env.DATABASE_URL) {
 }
 
 async function bootstrap() {
+  const { AppModule } = await import('./app.module.js');
   const app = await NestFactory.create(AppModule);
 
   app.enableCors({

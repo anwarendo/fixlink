@@ -7,13 +7,31 @@ import { useI18n } from '../../components/i18n-provider';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
-const MARKET_ID = '94612bbd-92f0-456c-9bdf-0a1291e76947';
-const ADDIS_AREA_ID = '486a8453-f859-40f7-bf41-11b840345359';
+type CatalogArea = {
+  id: string;
+  name: string;
+  slug: string;
+  type: string;
+  parentAreaId: string | null;
+};
 
-const CATEGORIES = [
-  { id: '4754c3ef-6f63-4ded-8643-7421df80d097', nameKey: 'refrigerator' as const },
-  { id: 'a35a353f-ef3b-4e40-bf1b-3a7bb7ac6e25', nameKey: 'washingMachine' as const },
-];
+type CatalogCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+};
+
+type CatalogMarket = {
+  id: string;
+  code: string;
+  name: string;
+  currencyCode: string;
+  defaultTimezone: string;
+  defaultLocale: string;
+  serviceAreas: CatalogArea[];
+  categories: CatalogCategory[];
+};
 
 type CreatedRequest = {
   id: string;
@@ -33,7 +51,12 @@ export default function RequestPage() {
   } as const;
   const [token, setToken] = useState('');
   const [authChecking, setAuthChecking] = useState(true);
-  const [categoryId, setCategoryId] = useState(CATEGORIES[0].id);
+  const [markets, setMarkets] = useState<CatalogMarket[]>([]);
+  const [marketId, setMarketId] = useState('');
+  const [serviceAreaId, setServiceAreaId] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
   const [servicePreference, setServicePreference] = useState('CUSTOMER_LOCATION');
   const [description, setDescription] = useState('');
   const [deviceBrand, setDeviceBrand] = useState('');
@@ -86,15 +109,76 @@ export default function RequestPage() {
     };
   }, [router]);
 
+  useEffect(() => {
+    if (authChecking) return;
+
+    let active = true;
+
+    async function loadCatalog() {
+      setCatalogLoading(true);
+      setCatalogError('');
+
+      try {
+        const response = await fetch(`${API}/catalog/markets`);
+        if (!response.ok) {
+          throw new Error('Could not load available service locations.');
+        }
+
+        const data: { markets?: CatalogMarket[] } = await response.json();
+        const availableMarkets = data.markets ?? [];
+
+        if (!active) return;
+
+        setMarkets(availableMarkets);
+
+        const firstMarket = availableMarkets[0];
+        if (firstMarket) {
+          setMarketId(firstMarket.id);
+          setCategoryId(firstMarket.categories[0]?.id ?? '');
+          const defaultArea =
+            firstMarket.serviceAreas.find((area) => area.type === 'CITY') ??
+            firstMarket.serviceAreas[0];
+          setServiceAreaId(defaultArea?.id ?? '');
+        } else {
+          setCatalogError('No service markets are currently available.');
+        }
+      } catch (err) {
+        if (active) {
+          setCatalogError(
+            err instanceof Error ? err.message : 'Unable to load service locations.',
+          );
+        }
+      } finally {
+        if (active) setCatalogLoading(false);
+      }
+    }
+
+    loadCatalog();
+
+    return () => {
+      active = false;
+    };
+  }, [authChecking]);
+
+  const selectedMarket = markets.find((market) => market.id === marketId);
+  const availableAreas = selectedMarket?.serviceAreas ?? [];
+  const availableCategories = selectedMarket?.categories ?? [];
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
+
+    if (!marketId || !categoryId || !serviceAreaId) {
+      setError('Please select an available market, service area, and repair category.');
+      return;
+    }
+
     setLoading(true);
 
     const payload = {
-      marketId: MARKET_ID,
+      marketId,
       categoryId,
-      serviceAreaId: ADDIS_AREA_ID,
+      serviceAreaId,
       servicePreference,
       description,
       ...(deviceBrand.trim() ? { deviceBrand: deviceBrand.trim() } : {}),
@@ -212,16 +296,73 @@ export default function RequestPage() {
           </div>
         ) : (
           <form onSubmit={submit} className="app-form request-form">
-            <label htmlFor="category">{t('category')}</label>
-            <select
-              id="category"
-              value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
-            >
-              {CATEGORIES.map((category) => (
-                <option key={category.id} value={category.id}>{t(category.nameKey)}</option>
-              ))}
-            </select>
+            {catalogLoading ? (
+              <p className="field-note">Loading available services...</p>
+            ) : catalogError ? (
+              <p className="form-error" role="alert">{catalogError}</p>
+            ) : (
+              <>
+                <label htmlFor="market">{t("market")}</label>
+                <select
+                  id="market"
+                  value={marketId}
+                  onChange={(event) => {
+                    const nextMarket = markets.find((market) => market.id === event.target.value);
+                    setMarketId(event.target.value);
+                    setCategoryId(nextMarket?.categories[0]?.id ?? '');
+                    const nextArea =
+                      nextMarket?.serviceAreas.find((area) => area.type === 'CITY') ??
+                      nextMarket?.serviceAreas[0];
+                    setServiceAreaId(nextArea?.id ?? '');
+                  }}
+                  required
+                >
+                  {markets.map((market) => (
+                    <option key={market.id} value={market.id}>
+                      {market.code === 'ET' ? t('ethiopia') : market.name}
+                    </option>
+                  ))}
+                </select>
+
+                <label htmlFor="service-area">{t("serviceAreaField")}</label>
+                <select
+                  id="service-area"
+                  value={serviceAreaId}
+                  onChange={(event) => setServiceAreaId(event.target.value)}
+                  required
+                  disabled={availableAreas.length === 0}
+                >
+                  {availableAreas.map((area) => (
+                    <option key={area.id} value={area.id}>
+                      {area.slug === 'addis-ababa'
+                        ? t('addisAbaba')
+                        : area.slug === 'ethiopia'
+                          ? t('ethiopia')
+                          : area.name}
+                    </option>
+                  ))}
+                </select>
+
+                <label htmlFor="category">{t('category')}</label>
+                <select
+                  id="category"
+                  value={categoryId}
+                  onChange={(event) => setCategoryId(event.target.value)}
+                  required
+                  disabled={availableCategories.length === 0}
+                >
+                  {availableCategories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.slug === 'refrigerator-repair'
+                        ? t('refrigerator')
+                        : category.slug === 'washing-machine-repair'
+                          ? t('washingMachine')
+                          : category.name}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
 
             <div className="form-row">
               <div>
@@ -291,7 +432,11 @@ export default function RequestPage() {
 
             {error && <p className="form-error" role="alert">{error}</p>}
 
-            <button className="primary-button" disabled={loading}>
+            <button
+              className="primary-button"
+              disabled={loading || catalogLoading || Boolean(catalogError) ||
+                !marketId || !serviceAreaId || !categoryId}
+            >
               {loading ? t('submittingRequest') : t('submitRequest')}
             </button>
           </form>
